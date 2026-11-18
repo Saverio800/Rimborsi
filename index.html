@@ -249,7 +249,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.4.1';
 const ORS = 'https://api.heigit.org';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
 const PDFLIB_URL = 'https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js';
@@ -1162,8 +1162,8 @@ Restituisci questo JSON:
     "ospiti":""|null,"motivoRappr":""|null,"documenti":[indici dei documenti da cui deriva],"fonti":{"<campo>":"documento"|"testo"|"stima"}}
  ],
  "nota":"dubbi o cose da verificare, in una o due frasi"|null,
- "documenti":[{"indice":0,"rotazione":0|90|180|270,"inclinazione":number,"riquadro":[x0,y0,x1,y1]}]   // solo per i documenti che sono immagini
- (rotazione = gradi orari per leggere dritto il testo; inclinazione = gradi tra -20 e 20 per raddrizzare un documento storto, 0 se dritto; riquadro = rettangolo che contiene solo il documento, senza sfondo o barre di uno screenshot, in frazioni 0-1 dell'immagine ricevuta)
+ "documenti":[{"indice":0,"lato_alto":"alto"|"destra"|"basso"|"sinistra","inclinazione":number,"riquadro":[x0,y0,x1,y1]}]   // solo per i documenti che sono immagini
+ (${LATO_DEF}; inclinazione = gradi tra -20 e 20 per raddrizzare un documento storto, 0 se dritto; riquadro = rettangolo che contiene solo il documento, senza sfondo o barre di uno screenshot, in frazioni 0-1 dell'immagine ricevuta)
 }
 Spostamenti con auto propria: crea una spesa "km" con le tappe in ordine (partenza, tappe intermedie, destinazione). Se manca la partenza usa il luogo noto "Casa". Per i luoghi noti metti luogoId; per aziende o luoghi non noti cerca sul web l'indirizzo della sede o dello stabilimento e mettilo in "indirizzo". Se il viaggio torna al punto di partenza usa "ritorno":true invece di ripetere la tappa. kmStima è solo la tua stima: la distanza verrà ricalcolata sulla mappa. Se parte del viaggio è fatta con altri mezzi (treno, aereo, taxi) crea quelle spese e una spesa "km" solo per i tratti in auto; più spese "km" sono ammesse.
 Caselli autostradali: se ci sono transiti Telepass, biglietti o ricevute di caselli, usali per ricostruire il percorso reale. Aggiungi ogni casello di entrata e di uscita come tappa di passaggio, nell'ordine di percorrenza: {"luogoId":null,"nome":"Casello <nome> (<autostrada>)","indirizzo":"<comune in cui si trova il casello>, <sigla provincia>, Italia","passaggio":true} (es. casello Carsoli-Oricola → "Carsoli, AQ, Italia"; casello Roma Est → "Roma, RM, Italia"). Non scrivere "casello autostradale" nell'indirizzo. Non duplicare caselli già percorsi nello stesso verso. Usa il casello di uscita per capire la zona della destinazione quando il testo non la precisa. Le tappe con "passaggio":true servono solo a guidare il calcolo dei km. Negli indirizzi italiani aggiungi sempre ", Italia".
@@ -1239,7 +1239,7 @@ async function processImage(blob, g) {
 /* converte la geometria indicata dall'AI; null se non serve intervenire */
 function geomFrom(gm) {
   if (!gm || typeof gm !== 'object') return null;
-  const rot = [0, 90, 180, 270].includes(+gm.rotazione) ? +gm.rotazione : 0;
+  const rot = gm.lato_alto in LATO_ROT ? LATO_ROT[gm.lato_alto] : ([0, 90, 180, 270].includes(+gm.rotazione) ? +gm.rotazione : 0);
   let tilt = +gm.inclinazione || 0; if (Math.abs(tilt) < 1.5 || Math.abs(tilt) > 20) tilt = 0;
   let box = Array.isArray(gm.riquadro) && gm.riquadro.length === 4 ? gm.riquadro.map(Number) : null;
   if (box && (box.some(v => !isFinite(v) || v < -0.05 || v > 1.05) || box[2] <= box[0] || box[3] <= box[1])) box = null;
@@ -1248,12 +1248,37 @@ function geomFrom(gm) {
   if (!rot && !tilt && full) return null;
   return {rot, tilt, box: full ? null : box};
 }
-const GEOM_PROMPT = `"geometria":{"rotazione":0|90|180|270,"inclinazione":number,"riquadro":[x0,y0,x1,y1]}
-geometria: "rotazione" = gradi in senso orario di cui ruotare l'immagine perché il testo si legga dritto (se le righe di testo scorrono dall'alto verso il basso serve 270, se scorrono dal basso verso l'alto serve 90, se il testo è capovolto serve 180); "inclinazione" = ulteriori gradi (tra -20 e 20, positivo = orario) per raddrizzare un documento leggermente storto, 0 se dritto; "riquadro" = rettangolo che contiene solo il documento (scontrino, ricevuta, foglio), escludendo sfondo, tavolo, barre e pulsanti di uno screenshot, in frazioni 0-1 di larghezza e altezza dell'immagine così come ti è stata inviata (x0,y0 in alto a sinistra).`;
-async function aiGeometry(blob, name) {
-  const block = await fileBlock(blob, name); if (!block || block.type !== 'image') return null;
-  const r = await claude([block, {type: 'text', text: `Analizza solo la geometria di questa immagine di un documento di spesa. Rispondi con JSON: {${GEOM_PROMPT}}`}], 'Rispondi solo con un oggetto JSON valido.', 400);
+const LATO_ROT = {alto: 0, destra: 270, basso: 180, sinistra: 90};
+const LATO_DEF = `"lato_alto" = da quale lato dell'immagine è rivolta la parte superiore delle lettere: "alto" se il testo si legge già dritto, "destra" se le righe si leggono dall'alto verso il basso, "sinistra" se le righe si leggono dal basso verso l'alto, "basso" se il testo è capovolto`;
+const GEOM_PROMPT = `"geometria":{"lato_alto":"alto"|"destra"|"basso"|"sinistra","inclinazione":number,"riquadro":[x0,y0,x1,y1]}
+geometria: ${LATO_DEF}; "inclinazione" = ulteriori gradi (tra -20 e 20, positivo = orario) per raddrizzare un documento leggermente storto, 0 se dritto; "riquadro" = rettangolo che contiene solo il documento (scontrino, ricevuta, foglio), escludendo sfondo, tavolo, barre e pulsanti di uno screenshot, in frazioni 0-1 di larghezza e altezza dell'immagine così come ti è stata inviata (x0,y0 in alto a sinistra).`;
+async function smallJpeg(blob, max = 1000) {
+  try {
+    const bmp = await createImageBitmap(blob), sc = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+  } catch { return blob; }
+}
+async function aiGeometry(blob) {
+  const block = await fileBlock(await smallJpeg(blob), 'x.jpg'); if (!block || block.type !== 'image') return null;
+  const r = await claude([block, {type: 'text', text: `Analizza solo la geometria di questa immagine di un documento di spesa. Rispondi esclusivamente con questo JSON, senza spiegazioni: {${GEOM_PROMPT}}`}], 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.', 1500);
   return r.geometria || r;
+}
+/* seconda verifica: l'AI guarda la versione già girata e dice se il testo è dritto */
+async function aiUpSide(blob) {
+  const block = await fileBlock(await smallJpeg(blob, 900), 'x.jpg');
+  const r = await claude([block, {type: 'text', text: `Guarda il testo stampato su questo documento. ${LATO_DEF}. Rispondi esclusivamente con JSON: {"lato_alto":"alto"|"destra"|"basso"|"sinistra"}`}], 'Rispondi solo con un oggetto JSON valido, senza testo prima o dopo.', 600);
+  return r.lato_alto;
+}
+/* applica la geometria e poi verifica il verso con un secondo controllo */
+async function autoFix(ed, owner, name, g) {
+  await applyGeometry(ed, owner, name, g);
+  if (!dev.apiKey) return;
+  try {
+    const side = await aiUpSide(ed.pending.get(name)), add = LATO_ROT[side];
+    if (add) await applyGeometry(ed, owner, name, {rot: ((owner.ricMeta[name].rot || 0) + add) % 360});
+  } catch {}
 }
 const isImgName = n => /\.(jpe?g|png|webp)$/i.test(n);
 function metaOwner(ed, name) {
@@ -1309,9 +1334,9 @@ async function openReceipt(ed, name) {
       else if (act === 'ai') {
         b.innerHTML = '<span class="spin" style="width:12px;height:12px"></span> Analisi…';
         const src = meta ? await getFileBlob(ed, meta.orig) : await getFileBlob(ed, name);
-        const g = geomFrom(await aiGeometry(src, name));
+        const g = geomFrom(await aiGeometry(src));
         if (!g && !meta) toast('Il documento sembra già dritto e ben inquadrato.');
-        else await applyGeometry(ed, owner, name, Object.assign({rot: 0, tilt: 0, box: null}, g || {}, {mode: 'sistemata'}));
+        else await autoFix(ed, owner, name, Object.assign({rot: 0, tilt: 0, box: null}, g || {}, {mode: 'sistemata'}));
       }
       await draw(); drawSpese(ed);
     } catch (err) { toast(errMsg(err), true); b.disabled = false; }
@@ -1416,11 +1441,11 @@ function openNew() {
     try {
       const res = await aiCompilePratica(files, text);
       const {d, pending, nameOfIdx} = draftFromAI(res, files);
-      const geo = (res.documenti || []).map(x => ({i: +x.indice, g: geomFrom({rotazione: x.rotazione, inclinazione: x.inclinazione, riquadro: x.riquadro})})).filter(x => x.g && nameOfIdx[x.i] && isImgName(nameOfIdx[x.i]));
+      const geo = (res.documenti || []).map(x => ({i: +x.indice, g: geomFrom({lato_alto: x.lato_alto, rotazione: x.rotazione, inclinazione: x.inclinazione, riquadro: x.riquadro})})).filter(x => x.g && nameOfIdx[x.i] && isImgName(nameOfIdx[x.i]));
       if (geo.length) {
         btn.innerHTML = '<span class="spin"></span> Sistemo le ricevute…';
         const ped = {d, pending, removed: new Set(), editing: null};
-        for (const {i, g} of geo) { const n = nameOfIdx[i]; try { await applyGeometry(ped, (d.spese.find(x => x.ricevute.includes(n)) || d), n, Object.assign(g, {mode: 'sistemata'})); } catch {} }
+        for (const {i, g} of geo) { const n = nameOfIdx[i]; try { await autoFix(ped, (d.spese.find(x => x.ricevute.includes(n)) || d), n, Object.assign(g, {mode: 'sistemata'})); } catch {} }
       }
       const kmS = d.spese.filter(x => x.categoria === 'km');
       if (kmS.length && S.cfg.orsKey) {
@@ -1700,7 +1725,7 @@ async function edChange(ed, e) {
         set('descrizione', r.descrizione); if (INTESTAZIONI[r.fatturaIntestataA]) set('fatturaIntestataA', r.fatturaIntestataA);
         if (+r.imponibile) set('imponibile', r2(r.imponibile)); if (+r.iva) set('iva', r2(r.iva));
         const g = isImgName(tmp) ? geomFrom(r.geometria) : null;
-        if (g) { try { await applyGeometry(ed, s, tmp, Object.assign(g, {mode: 'sistemata'})); } catch {} }
+        if (g) { try { await autoFix(ed, s, tmp, Object.assign(g, {mode: 'sistemata'})); } catch {} }
         if (ed.editing?.s === s) { drawSpese(ed); const x = st(); if (x) x.textContent = 'Campi compilati dall\'AI: controllali.' + (g ? ' Ricevuta raddrizzata e ritagliata: toccala per vederla.' : ''); }
       } catch (err) { const x = st(); if (x) x.textContent = errMsg(err); }
     }
