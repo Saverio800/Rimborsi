@@ -149,6 +149,19 @@ table.grid{width:100%;border-collapse:collapse;min-width:1060px}
 .s-act{display:flex;justify-content:flex-end}
 .gtag{font-size:10.5px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px;border:1px solid currentColor;opacity:.9}
 .g-T{color:var(--gT)}.g-S{color:var(--gS)}.g-R{color:var(--gR)}
+.itag{display:inline-block;font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px;border:1px solid var(--line-2);color:var(--muted);background:var(--surface);white-space:nowrap}
+.itag.i-S{color:#7a4fd0;border-color:#7a4fd055;background:#7a4fd012}.itag.i-D{color:#0f8a7a;border-color:#0f8a7a55;background:#0f8a7a12}
+.itag.bad{color:var(--bad);border-color:currentColor}.itag.mista{color:var(--warn);border-color:currentColor;background:transparent;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
+.kpi-imp{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
+.kpi-imp th{font-weight:500;color:var(--muted);text-align:right;padding:2px 0 3px;font-size:11px}.kpi-imp th:first-child{text-align:left}
+.kpi-imp td{text-align:right;padding:2px 0}.kpi-imp td:first-child{text-align:left}.kpi-imp .itag{margin-left:0}
+.budget{margin-top:8px;font-size:12px}.budget-l{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}.budget-l b{color:var(--text)}
+.budget .bar{height:5px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.budget .bar i{display:block;height:100%;background:#7a4fd0;border-radius:3px}
+.budget.over .bar i{background:var(--warn)}.budget.over .budget-l span:last-child{color:var(--warn)}
+select.missing{border-color:var(--bad)!important}
+.imp-opts{display:flex;flex-direction:column;gap:8px}
+.imp-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;border:1px solid var(--line-2);border-radius:var(--radius);padding:10px 12px;cursor:pointer;background:var(--surface)}
+.imp-opt.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.imp-opt input{grid-row:span 2}.imp-opt span{font-size:12px;color:var(--muted)}
 .doclink{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--line-2);border-radius:6px;padding:2px 7px;cursor:pointer;background:var(--surface);max-width:100%;white-space:nowrap}
 .doclink .dn{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .doclink .icon-btn{flex:none}
@@ -233,7 +246,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
   .grid td.c-tot{grid-column:3;grid-row:1 / span 2;font-weight:700;font-size:15px}
   .grid td.c-meta{grid-column:2 / span 2;display:flex!important;gap:10px;align-items:center;flex-wrap:wrap}
   .grid tfoot{display:none}
-  .fld,.fld.s3,.fld.s2,.fld.s6,.fld.s8{grid-column:span 12}
+  .fld,.fld.s3,.fld.s2,.fld.s4,.fld.s5,.fld.s6,.fld.s8,.fld.s9{grid-column:span 12}
   .fld.half{grid-column:span 6}
   .srow{grid-template-columns:1fr auto;gap:2px 10px}
   .srow .s-date{grid-column:1;font-size:12px;color:var(--muted)}
@@ -270,7 +283,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.5.1';
+const APP_VERSION = '0.6.0';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -343,6 +356,16 @@ const TRACCIABILI = new Set(['carta','bancomat','bonifico','telepass']);
 const INTESTAZIONI = {scontrino:'Scontrino / ricevuta', societa:'Fattura alla società', me:'Fattura a me'};
 const COLS = [['km','Km'],['telepass','Telepass'],['parcheggio','Parcheggio'],['vitto','Vitto'],['alloggio','Alloggio'],['altro','Altro']];
 const gruppoOf = s => s.gruppo || catOf(s.categoria).g;
+/* imputazione tra i soci (solo Delos): I individuale, S struttura Delos, D anticipo deal */
+const IMPUT = {I: 'Individuale', S: 'Struttura Delos', D: 'Anticipo deal'};
+const IMPUT_SHORT = {I: 'Individuale', S: 'Struttura', D: 'Anticipo deal'};
+const IMPUT_HINT = {I: 'Rimborso personale: in Delos vale come acconto sulla tua quota', S: 'Spesa della società anticipata da te: costo diviso 1/3 tra i soci', D: 'Spesa di un deal, da rimborsare dal veicolo'};
+const isDelos = id => id === 'delos' || /delos/i.test(socById(id)?.nome || '');
+const imputOf = (s, p) => isDelos(p.societaId) ? (IMPUT[s.imput] ? s.imput : 'I') : null;
+const imputDeal = (s, p) => imputOf(s, p) === 'D' ? (dealById(s.imputDealId)?.nome || '') : '';
+const rowDeal = (s, p) => imputOf(s, p) === 'D' ? imputDeal(s, p) : dealName(p);
+const imputLabel = (s, p) => { const k = imputOf(s, p); return k ? IMPUT[k] + (k === 'D' ? ': ' + (imputDeal(s, p) || 'deal mancante') : '') : ''; };
+const isMista = p => new Set((p.spese || []).map(s => imputOf(s, p)).filter(Boolean)).size > 1;
 
 function defaultConfig() {
   return {
@@ -359,7 +382,7 @@ function defaultConfig() {
     deal: [],
     destinatari: [],
     orsKey: '',
-    parametri: {tettoItalia:180.76, tettoEstero:258.23}
+    parametri: {tettoItalia:180.76, tettoEstero:258.23, budgetStruttura:200}
   };
 }
 function normCfg(c) {
@@ -404,15 +427,30 @@ function openModal(html, {cls = '', onClose} = {}) {
   ov.innerHTML = `<div class="sheet ${cls}">${html}</div>`;
   const m = {ov, sheet: ov.firstElementChild, onClose};
   m.close = (force = false) => {
+    if (m.closed) return;
     if (!force && m.onClose && m.onClose() === false) return;
-    ov.remove(); modals.splice(modals.indexOf(m), 1);
+    m.closed = true; ov.remove(); modals.splice(modals.indexOf(m), 1);
     if (!modals.length) document.body.style.overflow = '';
+    if (!m.fromPop) navPop();
   };
+  navPush();
   ov.addEventListener('mousedown', e => { if (e.target === ov) m.close(); });
   m.sheet.addEventListener('click', e => { if (e.target.closest('[data-act="close"]')) m.close(); });
   document.body.append(ov); modals.push(m); document.body.style.overflow = 'hidden';
   return m;
 }
+/* tasto/gesto "indietro" del telefono: chiude la finestra in primo piano invece di uscire dall'app.
+   Ogni finestra aggiunge una voce alla cronologia; chiudendola dall'app la voce viene tolta. */
+const NAV = {pending: 0, queued: 0};
+function navPush() { if (NAV.pending) NAV.queued++; else history.pushState({rimborsi: 'modal'}, ''); }
+function navPop() { if (NAV.queued) { NAV.queued--; return; } NAV.pending++; history.back(); }
+window.addEventListener('popstate', () => {
+  if (NAV.pending) { NAV.pending--; if (!NAV.pending) for (; NAV.queued; NAV.queued--) history.pushState({rimborsi: 'modal'}, ''); return; }
+  const m = modals[modals.length - 1]; if (!m) return;
+  if ($('.busy')) { history.pushState({rimborsi: 'modal'}, ''); return; }   // operazione in corso: non chiudo
+  m.fromPop = true; m.close();
+  if (!m.closed) { m.fromPop = false; history.pushState({rimborsi: 'modal'}, ''); }   // chiusura annullata (es. modifiche non salvate)
+});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && modals.length && !$('.busy')) modals[modals.length - 1].close(); });
 function errMsg(e) { return e?.message || String(e); }
 async function guard(fn, label) {
@@ -688,12 +726,13 @@ function kmSpesa(s, p) {
   return {km: +s.km || 0, tariffa: t, importo: s.importo, missing: !!s.veicoloId && t == null, anno};
 }
 function totals(p) {
-  const cols = {km: 0, telepass: 0, parcheggio: 0, vitto: 0, alloggio: 0, altro: 0}, grp = {T: 0, S: 0, R: 0};
+  const cols = {km: 0, telepass: 0, parcheggio: 0, vitto: 0, alloggio: 0, altro: 0}, grp = {T: 0, S: 0, R: 0}, imp = {I: 0, S: 0, D: 0};
   let vittoAll = 0, kmTot = 0, kmImp = 0;
   for (const s of p.spese || []) {
     if (s.categoria === 'km') { const k = kmSpesa(s, p); kmTot += k.km; kmImp = r2(kmImp + k.importo); }
     const c = catOf(s.categoria), v = r2(s.importo), g = gruppoOf(s);
     cols[c.col] = r2(cols[c.col] + v); grp[g] = r2(grp[g] + v);
+    const ik = imputOf(s, p); if (ik) imp[ik] = r2(imp[ik] + v);
     if (g === 'T' && c.tetto) vittoAll = r2(vittoAll + v);
   }
   const tot = r2(Object.values(cols).reduce((a, b) => a + b, 0));
@@ -702,7 +741,7 @@ function totals(p) {
     const tetto = (p.estero ? S.cfg.parametri.tettoEstero : S.cfg.parametri.tettoItalia) * daysBetween(p.data, p.dataFine);
     oltreTetto = Math.max(0, r2(vittoAll - tetto));
   }
-  return {cols, grp, tot, kmTot, kmImp, vittoAll, oltreTetto};
+  return {cols, grp, imp, tot, kmTot, kmImp, vittoAll, oltreTetto};
 }
 const anteCost = p => { const soc = socById(p.societaId); return !!(soc?.attivaDal && p.data && p.data < soc.attivaDal); };
 const LVL_NOTE = {err: 'Blocca l\'invio', force: 'Da completare (forzabile all\'invio)', warn: 'Avviso'};
@@ -716,6 +755,7 @@ function checks(p, all = pratiche()) {
   if (soc && !soc.attivaDal && soc.id === 'delos') warn(`${soc.nome}: data di inizio attività non impostata (Impostazioni → Società).`);
   for (const s of p.spese || []) {
     const c = catOf(s.categoria), g = gruppoOf(s), lab = `${c.label} ${fmtE(s.importo)} €`;
+    if (imputOf(s, p) === 'D' && !dealById(s.imputDealId)) force(`${lab}: imputata ad "Anticipo deal" ma senza deal indicato.`);
     if (s.categoria === 'km') {
       const k = kmSpesa(s, p), v = vehById(s.veicoloId);
       if (!s.veicoloId) err('Rimborso km: scegli il veicolo.');
@@ -961,14 +1001,29 @@ function renderApp() {
 }
 function socStats() {
   const st = {};
-  for (const s of S.cfg.societa) st[s.id] = {mat: 0, grp: {T: 0, S: 0, R: 0}, inviato: 0, bozze: 0, nBozze: 0, incassato: 0};
+  for (const s of S.cfg.societa) st[s.id] = {mat: 0, grp: {T: 0, S: 0, R: 0}, inviato: 0, bozze: 0, nBozze: 0, incassato: 0,
+    imp: {I: {mat: 0, inv: 0, boz: 0}, S: {mat: 0, inv: 0, boz: 0}, D: {mat: 0, inv: 0, boz: 0}}, strMese: 0};
+  const mese = budgetMese();
   for (const p of pratiche()) {
     const x = st[p.societaId]; if (!x) continue; const t = totals(p);
     x.mat = r2(x.mat + t.tot); for (const g in t.grp) x.grp[g] = r2(x.grp[g] + t.grp[g]);
+    if (isDelos(p.societaId)) {
+      for (const k in t.imp) { const r = x.imp[k]; r.mat = r2(r.mat + t.imp[k]); if (p.stato === 'inviata') r.inv = r2(r.inv + t.imp[k]); else r.boz = r2(r.boz + t.imp[k]); }
+      for (const sp of p.spese || []) if (imputOf(sp, p) === 'S' && (sp.data || p.data || '').slice(0, 7) === mese) x.strMese = r2(x.strMese + (+sp.importo || 0));
+    }
     if (p.stato === 'inviata') x.inviato = r2(x.inviato + t.tot); else { x.bozze = r2(x.bozze + t.tot); x.nBozze++; }
   }
   for (const pg of S.pag.pagamenti) if (st[pg.societaId]) st[pg.societaId].incassato = r2(st[pg.societaId].incassato + (+pg.importo || 0));
   return st;
+}
+/* mese di riferimento del budget Struttura: quello dei filtri se indicato, altrimenti il mese corrente */
+function budgetMese() { return S.f.anno && S.f.mese ? `${S.f.anno}-${String(S.f.mese).padStart(2, '0')}` : today().slice(0, 7); }
+const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function imputKPI(x) {
+  const bud = +S.cfg.parametri.budgetStruttura || 0, mese = budgetMese(), pct = bud ? Math.min(100, x.strMese / bud * 100) : 0, over = bud && x.strMese > bud;
+  return `<table class="kpi-imp"><thead><tr><th>Imputazione</th><th>Maturato</th><th>Inviato</th><th>Da inviare</th></tr></thead><tbody>
+    ${Object.keys(IMPUT).map(k => `<tr><td><span class="itag i-${k}">${IMPUT_SHORT[k]}</span></td><td>${fmtE(x.imp[k].mat)}</td><td>${fmtE(x.imp[k].inv)}</td><td>${fmtE(x.imp[k].boz)}</td></tr>`).join('')}</tbody></table>
+    ${bud ? `<div class="budget ${over ? 'over' : ''}" title="Indicatore informativo: la spesa resta di struttura anche oltre il budget"><div class="budget-l"><span>Struttura · ${MESI[+mese.slice(5) - 1]} ${mese.slice(0, 4)}</span><span><b>${fmtE(x.strMese)}</b> / ${fmtE(bud)} €${over ? ` · oltre di ${fmtE(x.strMese - bud)}` : ''}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>` : ''}`;
 }
 function renderKPIs() {
   const st = socStats();
@@ -978,6 +1033,7 @@ function renderKPIs() {
       <div class="kpi-head"><span class="kpi-name">${esc(s.nome)}</span><span style="display:flex;gap:6px">${s.fPiva || s.fSdi || s.qr ? `<button class="btn sm" data-act="fatt" data-soc="${esc(s.id)}">Dati fattura</button>` : ''}<button class="btn sm" data-act="add-pag" data-soc="${esc(s.id)}">+ Incasso</button></span></div>
       <div class="kpi-big">${fmtE(x.mat)} €<small>maturato</small></div>
       <div class="kpi-groups">${Object.entries(GROUPS).map(([g, l]) => `<span>${l} <b>${fmtE(x.grp[g])}</b></span>`).join('')}</div>
+      ${isDelos(s.id) ? imputKPI(x) : ''}
       <div class="kpi-row">
         <div><span>Inviato</span><b>${fmtE(x.inviato)}</b></div>
         <div><span>Incassato</span><b>${fmtE(x.incassato)}</b></div>
@@ -1023,7 +1079,7 @@ function renderTable() {
     return `<tr data-id="${esc(p.id)}">
       <td class="c-ic"><span class="typeic" title="${p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa singola'}">${p.tipo === 'trasferta' ? ICON.car : ICON.rec}</span></td>
       <td class="c-date">${date}</td>
-      <td class="c-title"><div class="t-title">${esc(p.luogo || '(senza titolo)')}</div><div class="t-sub">${esc(sub)}</div></td>
+      <td class="c-title"><div class="t-title">${esc(p.luogo || '(senza titolo)')}${isMista(p) ? ' <span class="itag mista" title="Voci con imputazioni diverse">mista</span>' : ''}</div><div class="t-sub">${esc(sub)}</div></td>
       <td class="c-soc-d">${chip}</td>
       ${COLS.map(([k]) => cell(k)).join('')}
       <td class="num c-tot"><b>${fmtE(t.tot)}</b></td>
@@ -1040,7 +1096,7 @@ function refreshMain() { if (!$('#kpis')) return; renderKPIs(); renderFilters();
 
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-flt]'); if (!t) return;
-  S.f[t.dataset.flt] = t.value; ls.set(FILT_KEY, S.f); renderTable();
+  S.f[t.dataset.flt] = t.value; ls.set(FILT_KEY, S.f); renderTable(); if (t.dataset.flt === 'anno' || t.dataset.flt === 'mese') renderKPIs();
 });
 document.addEventListener('click', e => {
   if (modals.length && e.target.closest('.overlay')) return;
@@ -1740,7 +1796,7 @@ function drawEditor(ed) {
         </div>
       </section>
       <section class="card" data-drop="spese">
-        <div class="sec-head"><h3>Spese</h3>${!R ? `<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="add-km">${ICON.car} + Km auto propria</button><button class="btn sm" data-act="add-spesa">+ Spesa</button><button class="btn sm" data-act="multi">${ICON.doc} Caricamento multiplo</button></span>` : ''}</div>
+        <div class="sec-head"><h3>Spese</h3>${!R ? `<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="add-km">${ICON.car} + Km auto propria</button><button class="btn sm" data-act="add-spesa">+ Spesa</button><button class="btn sm" data-act="multi">${ICON.doc} Caricamento multiplo</button>${isDelos(d.societaId) && (d.spese || []).length ? `<button class="btn sm" data-act="imput-all">Imputazione per tutte le voci</button>` : ''}</span>` : ''}</div>
         <div data-slot="spese"></div>
       </section>
       <section class="card">
@@ -1771,6 +1827,18 @@ function kmImpText(s, d) {
   const src = {mappa: 'km calcolati sulla mappa', stima: 'km stimati, da verificare', manuale: 'km inseriti a mano'}[s.kmFonte] || '';
   return `${fmtK(s.km)} km × ${fmtT(k.tariffa)} €/km = <b>${fmtE(k.importo)} €</b>${src ? ' · ' + src : ''}`;
 }
+function itagHtml(s, d) {
+  const k = imputOf(s, d); if (!k) return '';
+  const dn = k === 'D' ? imputDeal(s, d) : '';
+  return `<span class="itag i-${k} ${k === 'D' && !dn ? 'bad' : ''}" title="Imputazione tra i soci: ${esc(IMPUT_HINT[k])}">${IMPUT_SHORT[k]}${k === 'D' ? ' · ' + esc(dn || 'deal mancante') : ''}</span>`;
+}
+function imputFields(ed, s) {
+  if (!isDelos(ed.d.societaId)) return '';
+  const k = imputOf(s, ed.d), deals = S.cfg.deal.filter(x => x.attivo !== false || x.id === s.imputDealId);
+  return `<label class="fld s4"><span>Imputazione (tra i soci)</span><select data-sf="imput">${Object.entries(IMPUT).map(([v, l]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+    ${k === 'D' ? `<label class="fld s5"><span>Deal da cui rimborsare</span><select data-sf="imputDealId" class="${s.imputDealId ? '' : 'missing'}"><option value="">— scegli il deal —</option>${deals.map(x => `<option value="${esc(x.id)}" ${s.imputDealId === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>` : ''}
+    <div class="fld ${k === 'D' ? 's3' : 's8'} small muted" style="justify-content:flex-end;padding-bottom:6px">${esc(IMPUT_HINT[k])}</div>`;
+}
 function spesaRow(ed, s, i) {
   const R = ro(ed);
   const act = !R ? `<button class="icon-btn" data-edit-s="${i}" title="Modifica">${ICON.pen}</button><button class="icon-btn" data-del-s="${i}" title="Elimina">${ICON.trash}</button>` : '';
@@ -1779,7 +1847,7 @@ function spesaRow(ed, s, i) {
     const src = s.kmFonte === 'mappa' ? 'calcolati' : s.kmFonte === 'stima' ? 'stimati' : '';
     return `<div class="srow">
       <div class="s-date">${fmtD(s.data)}</div>
-      <div class="s-main"><b>Rimborso km</b><span class="gtag g-T">Trasferta</span><div class="s-sub">${esc(kmPercorso(s) || 'percorso da indicare')}</div>
+      <div class="s-main"><b>Rimborso km</b><span class="gtag g-T">Trasferta</span>${itagHtml(s, ed.d)}<div class="s-sub">${esc(kmPercorso(s) || 'percorso da indicare')}</div>
         <div class="s-sub">${fmtK(s.km)} km${src ? ' (' + src + ')' : ''} · ${esc(v?.nome || 'veicolo da scegliere')} · ${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' + (s.tariffaCongelata != null ? ' (congelata)' : '') : '<span style="color:var(--bad)">tariffa mancante</span>'}</div></div>
       <div class="s-doc">${!R && (s.kmFonte !== 'mappa' || !(+s.km > 0)) && S.cfg.orsKey ? `<button class="btn sm primary" data-calc-s="${i}">${ICON.pin} Calcola km</button>` : ''}</div>
       <div class="s-amt num"><b>${fmtE(s.importo)}</b></div>
@@ -1789,7 +1857,7 @@ function spesaRow(ed, s, i) {
   const extra = [s.descrizione, PAGAMENTI[s.pagamento], g !== 'T' && s.fatturaIntestataA ? INTESTAZIONI[s.fatturaIntestataA] : '', g === 'R' && s.ospiti ? 'con ' + s.ospiti : ''].filter(Boolean).join(' · ');
   return `<div class="srow">
     <div class="s-date">${fmtD(s.data)}</div>
-    <div class="s-main"><b>${esc(c.label)}</b><span class="gtag g-${g}" title="Natura per il commercialista">${GROUPS[g]}</span><div class="s-sub">${esc(extra)}</div></div>
+    <div class="s-main"><b>${esc(c.label)}</b><span class="gtag g-${g}" title="Natura per il commercialista">${GROUPS[g]}</span>${itagHtml(s, ed.d)}<div class="s-sub">${esc(extra)}</div></div>
     <div class="s-doc">${(s.ricevute || []).map(n => `<span class="doclink" data-view="${esc(n)}" title="${esc(n)}">${ICON.doc}ricevuta${s.ricMeta?.[n] && s.ricMeta[n].mode !== 'originale' ? ' ✓' : ''}</span>`).join('') || '<span class="small" style="color:var(--warn)">senza ricevuta</span>'}</div>
     <div class="s-amt num"><b>${fmtE(s.importo)}</b></div>
     <div class="s-act">${act}</div>
@@ -1816,6 +1884,7 @@ function spesaForm(ed) {
       <label class="fld s3 half"><span>Documento</span><select data-sf="fatturaIntestataA" class="${aiCls(s, 'fatturaIntestataA')}">${Object.entries(INTESTAZIONI).map(([k, l]) => `<option value="${k}" ${s.fatturaIntestataA === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       ${s.fatturaIntestataA !== 'scontrino' ? `<label class="fld s3 half"><span>Imponibile €</span>${I('imponibile', 'number', 'step="0.01"')}</label><label class="fld s3 half"><span>IVA €</span>${I('iva', 'number', 'step="0.01"')}</label>` : ''}
       ${g === 'R' ? `<label class="fld s6"><span>Ospiti (chi)</span>${I('ospiti', 'text', 'placeholder="Es. Mario Rossi (Fondo X), Anna Bianchi"')}</label><label class="fld s6"><span>Motivo della rappresentanza</span>${I('motivoRappr', 'text', 'placeholder="Es. presentazione fund raising"')}</label>` : ''}
+      ${imputFields(ed, s)}
     </div>
     <div class="sform-foot"><button class="btn sm" data-act="cancel-spesa">Annulla</button><button class="btn sm primary" data-act="ok-spesa">${ed.editing.idx === -1 ? 'Aggiungi' : 'Conferma'}</button></div>
   </div>`;
@@ -1840,6 +1909,7 @@ function kmForm(ed) {
       <label class="fld s3 half"><span>Data</span><input data-sf="data" type="date" value="${esc(s.data || '')}"></label>
       <label class="fld s5"><span>Veicolo</span><select data-sf="veicoloId"><option value="">— scegli —</option>${S.cfg.veicoli.map(v => `<option value="${esc(v.id)}" ${s.veicoloId === v.id ? 'selected' : ''}>${esc(v.nome + (v.targa ? ' · ' + v.targa : ''))}</option>`).join('')}</select></label>
       <div class="fld s4"><span>Tariffa ACI ${k.anno}</span><div style="padding-top:7px">${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' : '<span style="color:var(--bad)">mancante</span>'}</div></div>
+      ${imputFields(ed, s)}
     </div>
     <div class="fld" style="margin-top:12px"><span>Percorso (in ordine)</span></div>
     <div class="tappe">${rows || '<div class="small muted">Nessuna tappa: aggiungi partenza e arrivo.</div>'}</div>
@@ -1879,10 +1949,13 @@ function edInput(ed, e) {
     if (ed.d._ai) delete ed.d._ai[f]; t.classList.remove('ai-doc', 'ai-guess'); ed.dirty = true;
     if (f === 'luogo') $('.sheet-head h2', ed.m.sheet).textContent = ed.d.luogo || 'Nuova pratica';
     if (f === 'data') for (const s of ed.d.spese) if (s.categoria === 'km' && !s.data) s.data = ed.d.data;
+    if (f === 'societaId') return drawEditor(ed);
     refreshSlots(ed);
   } else if (t.dataset.sf && ed.editing) {
     const f = t.dataset.sf, s = ed.editing.s; s[f] = readVal(t); ed.dirty = true;
     if (s._ai) delete s._ai[f]; t.classList.remove('ai-doc', 'ai-guess');
+    if (f === 'imput') { if (s.imput === 'D') { if (!s.imputDealId && dealById(ed.d.dealId)) s.imputDealId = ed.d.dealId; } else delete s.imputDealId; return drawSpese(ed); }
+    if (f === 'imputDealId') { t.classList.toggle('missing', !t.value); return refreshSlots(ed); }
     if (s.categoria === 'km') {
       if (f === 'km') { s.km = +t.value || 0; s.kmFonte = 'manuale'; s.tratti = []; }
       if (f === 'ritorno') { s.tratti = []; return drawSpese(ed); }
@@ -2001,6 +2074,7 @@ async function edClick(ed, e) {
     ed.dirty = true; drawSpese(ed); return refreshSlots(ed);
   }
   const act = el.dataset.act;
+  if (act === 'imput-all') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); return imputAll(ed); }
   if (act === 'multi') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); return chooseMulti(ed); }
   if (act === 'add-spesa' || act === 'add-km') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); ed.pendingSnap = new Map(ed.pending); ed.editing = {idx: -1, s: newSpesa(d, act === 'add-km' ? 'km' : null)}; drawSpese(ed); return refreshSlots(ed); }
   if (act === 'add-tappa') { s.tappe.push({luogoId: '', altro: true, nome: '', indirizzo: '', lat: null, lon: null}); s.tratti = []; return drawSpese(ed); }
@@ -2012,6 +2086,7 @@ async function edClick(ed, e) {
   }
   if (act === 'cancel-spesa') { if (ed.pendingSnap) ed.pending = ed.pendingSnap; ed.pendingSnap = null; ed.editing = null; drawSpese(ed); return refreshSlots(ed); }
   if (act === 'ok-spesa') {
+    if (imputOf(s, d) === 'D' && !dealById(s.imputDealId)) return toast('Per "Anticipo deal" scegli il deal da cui rimborsare.', true);
     if (s.categoria === 'km') {
       if (!s.veicoloId) return toast('Scegli il veicolo.', true);
       s.tappe = s.tappe.filter(t => t.luogoId || (t.indirizzo || t.nome || '').trim());
@@ -2046,6 +2121,28 @@ async function edClick(ed, e) {
     ed.m.close(true); return openEditor(n, {isNew: true, dirty: true});
   }
 }
+function imputAll(ed) {
+  const d = ed.d, cur = [...new Set(d.spese.map(s => imputOf(s, d)))], st = {k: cur.length === 1 ? cur[0] : 'I', deal: d.spese.find(s => s.imputDealId)?.imputDealId || d.dealId || ''};
+  const m = openModal('', {});
+  const draw = () => {
+    const deals = S.cfg.deal.filter(x => x.attivo !== false || x.id === st.deal);
+    m.sheet.innerHTML = `<div class="sheet-head"><div><div class="eyebrow">${esc(d.id || 'Nuova pratica')} · ${d.spese.length} voci</div><h2>Imputazione per tutte le voci</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+      <div class="sheet-body">
+        <div class="imp-opts">${Object.entries(IMPUT).map(([k, l]) => `<label class="imp-opt ${st.k === k ? 'on' : ''}"><input type="radio" name="imp" value="${k}" ${st.k === k ? 'checked' : ''}><b>${l}</b><span>${esc(IMPUT_HINT[k])}</span></label>`).join('')}</div>
+        ${st.k === 'D' ? `<label class="fld" style="margin-top:12px"><span>Deal da cui rimborsare</span><select id="iaDeal" class="${st.deal ? '' : 'missing'}"><option value="">— scegli il deal —</option>${deals.map(x => `<option value="${esc(x.id)}" ${st.deal === x.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select></label>` : ''}
+        <p class="small muted" style="margin:12px 0 0">Vale per tutte le voci, rimborso km compreso. Poi puoi cambiare la singola voce aprendola con la matita.</p>
+      </div>
+      <div class="sheet-foot"><span class="spacer"></span><button class="btn" data-act="close">Annulla</button><button class="btn primary" id="iaOk">Applica a ${d.spese.length} voci</button></div>`;
+    m.sheet.querySelectorAll('input[name="imp"]').forEach(r => r.onchange = () => { st.k = r.value; draw(); });
+    const ds = m.sheet.querySelector('#iaDeal'); if (ds) ds.onchange = () => { st.deal = ds.value; draw(); };
+    m.sheet.querySelector('#iaOk').onclick = () => {
+      if (st.k === 'D' && !dealById(st.deal)) return toast('Scegli il deal da cui rimborsare.', true);
+      for (const s of d.spese) { if (st.k === 'I') delete s.imput; else s.imput = st.k; if (st.k === 'D') s.imputDealId = st.deal; else delete s.imputDealId; }
+      ed.dirty = true; m.close(true); drawSpese(ed); refreshSlots(ed); toast(`Imputazione "${IMPUT[st.k]}" applicata a ${d.spese.length} voci`);
+    };
+  };
+  draw();
+}
 function folderName(d) { return safeName(`${d.id} - ${d.data || 'senza data'} ${d.luogo || (d.tipo === 'trasferta' ? 'trasferta' : 'spesa')} - ${socById(d.societaId)?.nome?.split(' ')[0] || ''}`); }
 function stripTransient(d) {
   const c = clone(d); delete c._ai; delete c._aiNota;
@@ -2059,8 +2156,9 @@ function riepilogoTxt(p) {
   L.push(`Motivo: ${p.motivo || ''}`); if (p.controparte) L.push(`Controparte: ${p.controparte}`); if (dealName(p)) L.push(`Deal: ${dealName(p)}`);
   L.push('', 'SPESE');
   for (const s of p.spese || []) {
-    if (s.categoria === 'km') { const v = vehById(s.veicoloId); L.push(`- ${fmtD(s.data)}  Rimborso km [Trasferta]  ${kmPercorso(s)}  ${s.km} km × ${fmtT(s.tariffa)} €/km (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''}) = ${fmtE(s.importo)} €`); continue; }
-    L.push(`- ${fmtD(s.data)}  ${catOf(s.categoria).label} [${GROUPS[gruppoOf(s)]}]  ${fmtE(s.importo)} €  ${s.descrizione || ''}  ${(s.ricevute || []).join(', ')}`);
+    const il = imputLabel(s, p) ? `  {${imputLabel(s, p)}}` : '';
+    if (s.categoria === 'km') { const v = vehById(s.veicoloId); L.push(`- ${fmtD(s.data)}  Rimborso km [Trasferta]${il}  ${kmPercorso(s)}  ${s.km} km × ${fmtT(s.tariffa)} €/km (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''}) = ${fmtE(s.importo)} €`); continue; }
+    L.push(`- ${fmtD(s.data)}  ${catOf(s.categoria).label} [${GROUPS[gruppoOf(s)]}]${il}  ${fmtE(s.importo)} €  ${s.descrizione || ''}  ${(s.ricevute || []).join(', ')}`);
   }
   L.push('', `TOTALE: ${fmtE(t.tot)} €`, '', `Generato dall'app Rimborsi il ${new Date().toLocaleString('it-IT')}`);
   return L.join('\r\n');
@@ -2217,10 +2315,11 @@ function openExport() {
         <label class="fld s3 half"><span>Dal</span><input type="date" id="cDal" value="${sc.dal}"></label>
         <label class="fld s3 half"><span>Al</span><input type="date" id="cAl" value="${sc.al}"></label>
         <label class="fld s6"><span>Stato</span><select id="cSt"><option value="">Tutte</option><option value="bozza" ${sc.stato === 'bozza' ? 'selected' : ''}>Da inviare (bozze)</option><option value="inviata" ${sc.stato === 'inviata' ? 'selected' : ''}>Inviate</option></select></label></div>
-        <p class="small muted" style="margin-top:12px">Una riga per spesa e una per il rimborso km, con natura (trasferta / costo società / rappresentanza), intestatario della fattura, imponibile e IVA, ospiti e motivo della rappresentanza. Formato per Excel italiano (separatore ;).</p>
+        <p class="small muted" style="margin-top:12px">Una riga per spesa e una per il rimborso km, con natura (trasferta / costo società / rappresentanza), intestatario della fattura, imponibile e IVA, ospiti e motivo della rappresentanza; per Delos anche l'imputazione tra i soci (la colonna Deal riporta il deal dell'anticipo, altrimenti quello della pratica). Formato per Excel italiano (separatore ;).<br><b>Riepilogo mensile Delos</b>: totali per mese × imputazione × deal, da riportare nella dashboard tempi e costi.</p>
         <p><b id="cN">${list().length}</b> pratiche nel periodo.</p>`;
-      foot().innerHTML = `<span class="spacer"></span><button class="btn primary" id="cGo">Scarica CSV</button>`;
-      const upd = () => { $('#cN', m.sheet).textContent = list().length; };
+      foot().innerHTML = `<span class="spacer"></span><button class="btn" id="cMese" title="Mese × imputazione × deal, solo pratiche Delos">Riepilogo mensile Delos</button><button class="btn primary" id="cGo">Scarica CSV</button>`;
+      const upd = () => { $('#cN', m.sheet).textContent = list().length; $('#cMese', m.sheet).disabled = !list().some(p => isDelos(p.societaId)); };
+      upd(); $('#cMese', m.sheet).onclick = () => exportCSVMensile(list(), `Delos riepilogo mensile imputazioni ${sc.dal} ${sc.al}.csv`);
       $('#cSoc', m.sheet).onchange = e => { sc.soc = e.target.value; upd(); };
       $('#cDal', m.sheet).onchange = e => { sc.dal = e.target.value; upd(); };
       $('#cAl', m.sheet).onchange = e => { sc.al = e.target.value; upd(); };
@@ -2286,16 +2385,36 @@ async function annullaInvio(id) {
 }
 function exportCSV(list, name) {
   const N = n => n == null || n === '' ? '' : r2(n).toFixed(2).replace('.', ',');
-  const rows = [['Invio','Pratica','Stato','Data','Data fine','Società','Tipo pratica','Luogo / descrizione','Percorso','Motivo','Controparte','Deal','Ante costituzione','Natura','Categoria','Descrizione spesa','Data spesa','Km','Tariffa €/km','Importo €','Pagamento','Tracciabile','Documento','Imponibile €','IVA €','Ospiti','Motivo rappresentanza','Documenti']];
+  const rows = [['Invio','Pratica','Stato','Data','Data fine','Società','Tipo pratica','Luogo / descrizione','Percorso','Motivo','Controparte','Deal','Ante costituzione','Natura','Imputazione','Categoria','Descrizione spesa','Data spesa','Km','Tariffa €/km','Importo €','Pagamento','Tracciabile','Documento','Imponibile €','IVA €','Ospiti','Motivo rappresentanza','Documenti']];
   for (const p of list.sort((a, b) => a.data.localeCompare(b.data))) {
     totals(p);
     const soc = socById(p.societaId)?.nome || '', perc = (p.spese || []).filter(s => s.categoria === 'km').map(kmPercorso).join(' | ');
-    const head = [p.invioId || '', p.id, p.stato, p.data, p.dataFine || '', soc, p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa singola', p.luogo, perc, p.motivo, p.controparte, dealName(p), anteCost(p) ? 'sì' : ''];
-    for (const s of p.spese || []) if (s.categoria === 'km') { const v = vehById(s.veicoloId); rows.push([...head, GROUPS.T, 'Rimborso chilometrico', `${kmPercorso(s)} (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''})`, s.data || p.data, s.km, s.tariffa == null ? '' : String(s.tariffa).replace('.', ','), N(s.importo), '', '', '', '', '', '', '', '']); }
-    for (const s of (p.spese || []).filter(x => x.categoria !== 'km')) rows.push([...head, GROUPS[gruppoOf(s)], catOf(s.categoria).label, s.descrizione, s.data, '', '', N(s.importo), PAGAMENTI[s.pagamento] || '', TRACCIABILI.has(s.pagamento) ? 'sì' : 'no', INTESTAZIONI[s.fatturaIntestataA] || '', N(s.imponibile), N(s.iva), s.ospiti || '', s.motivoRappr || '', (s.ricevute || []).join(' | ')]);
+    const head = s => [p.invioId || '', p.id, p.stato, p.data, p.dataFine || '', soc, p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa singola', p.luogo, perc, p.motivo, p.controparte, rowDeal(s, p), anteCost(p) ? 'sì' : ''];
+    for (const s of p.spese || []) if (s.categoria === 'km') { const v = vehById(s.veicoloId); rows.push([...head(s), GROUPS.T, imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', 'Rimborso chilometrico', `${kmPercorso(s)} (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''})`, s.data || p.data, s.km, s.tariffa == null ? '' : String(s.tariffa).replace('.', ','), N(s.importo), '', '', '', '', '', '', '', '']); }
+    for (const s of (p.spese || []).filter(x => x.categoria !== 'km')) rows.push([...head(s), GROUPS[gruppoOf(s)], imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', catOf(s.categoria).label, s.descrizione, s.data, '', '', N(s.importo), PAGAMENTI[s.pagamento] || '', TRACCIABILI.has(s.pagamento) ? 'sì' : 'no', INTESTAZIONI[s.fatturaIntestataA] || '', N(s.imponibile), N(s.iva), s.ospiti || '', s.motivoRappr || '', (s.ricevute || []).join(' | ')]);
   }
+  csvDownload(rows, name);
+}
+function csvDownload(rows, name) {
   const cell = v => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   download(new Blob(['﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'}), safeName(name.replace(/\.csv$/, '')) + '.csv');
+}
+/* riepilogo mensile Delos: mese × imputazione × deal (mese = data della singola voce) */
+function exportCSVMensile(list, name) {
+  const agg = new Map();
+  for (const p of list) {
+    if (!isDelos(p.societaId)) continue; totals(p);
+    for (const s of p.spese || []) {
+      const mese = (s.data || p.data || '').slice(0, 7), k = imputOf(s, p), deal = rowDeal(s, p), key = [mese, k, deal].join('|');
+      const a = agg.get(key) || {mese, k, deal, n: 0, tot: 0, prat: new Set()};
+      a.n++; a.tot = r2(a.tot + (+s.importo || 0)); a.prat.add(p.id); agg.set(key, a);
+    }
+  }
+  const ord = {I: 0, S: 1, D: 2}, N = n => r2(n).toFixed(2).replace('.', ',');
+  const rows = [['Mese', 'Imputazione', 'Deal', 'Voci', 'Importo €', 'Pratiche']];
+  for (const a of [...agg.values()].sort((x, y) => x.mese.localeCompare(y.mese) || ord[x.k] - ord[y.k] || x.deal.localeCompare(y.deal))) rows.push([a.mese, IMPUT[a.k], a.deal, a.n, N(a.tot), [...a.prat].join(', ')]);
+  if (rows.length === 1) return toast('Nessuna spesa Delos nel periodo.', true);
+  csvDownload(rows, name);
 }
 
 /* ---------------- PDF (pdf-lib) ---------------- */
@@ -2396,18 +2515,20 @@ async function buildPdf(inv, prat, opts = {}) {
     kv([['Data', fmtD(p.data) + (p.dataFine && p.dataFine !== p.data ? ' - ' + fmtD(p.dataFine) : '')], ['Percorso', kmS.map(kmPercorso).join('\n')], ['Motivo', p.motivo], ['Controparte', p.controparte], ['Deal / progetto', dealName(p)],
       ['Veicolo', veic], ['Estero', p.estero ? 'Sì' : ''], ['Note', p.note],
       ['Ante costituzione', anteCost(p) ? `Sì: spesa sostenuta prima dell'inizio attività della società (${fmtD(socById(p.societaId).attivaDal)})` : '']]);
-    const rows = [];
+    const rows = [], isD = isDelos(p.societaId), IM = s => isD ? [IMPUT_SHORT[imputOf(s, p)] + (imputOf(s, p) === 'D' ? '\n' + (imputDeal(s, p) || '-') : '')] : [];
     const docNum = new Map();
     for (const s of p.spese || []) {
-      if (s.categoria === 'km') { rows.push([fmtD(s.data || p.data), 'Rimborso km', 'Trasferta', `${kmPercorso(s)}\n${fmtK(s.km)} km x ${fmtT(s.tariffa)} EUR/km (ACI ${yearOf(s.data || p.data)}${vehById(s.veicoloId)?.targa ? ', ' + vehById(s.veicoloId).targa : ''})`, '', '', fmtE(s.importo)]); continue; }
+      if (s.categoria === 'km') { rows.push([fmtD(s.data || p.data), 'Rimborso km', 'Trasferta', ...IM(s), `${kmPercorso(s)}\n${fmtK(s.km)} km x ${fmtT(s.tariffa)} EUR/km (ACI ${yearOf(s.data || p.data)}${vehById(s.veicoloId)?.targa ? ', ' + vehById(s.veicoloId).targa : ''})`, '', '', fmtE(s.importo)]); continue; }
       const g = gruppoOf(s), refs = (s.ricevute || []).map(n => { if (!docNum.has(n)) { docNum.set(n, docNum.size + 1); receipts.push({p, name: n, n: docNum.size}); } return '#' + docNum.get(n); }).join(' ');
       const desc = [s.descrizione, g !== 'T' ? INTESTAZIONI[s.fatturaIntestataA] : '', s.imponibile ? `imp. ${fmtE(s.imponibile)} + IVA ${fmtE(s.iva || 0)}` : '', g === 'R' ? `Ospiti: ${s.ospiti}. Motivo: ${s.motivoRappr}` : ''].filter(Boolean).join('\n');
-      rows.push([fmtD(s.data), catOf(s.categoria).label, GROUPS[g], desc, PAGAMENTI[s.pagamento] || '', refs || 'manca', fmtE(s.importo)]);
+      rows.push([fmtD(s.data), catOf(s.categoria).label, GROUPS[g], ...IM(s), desc, PAGAMENTI[s.pagamento] || '', refs || 'manca', fmtE(s.importo)]);
     }
     for (const n of p.allegati || []) if (!docNum.has(n)) { docNum.set(n, docNum.size + 1); receipts.push({p, name: n, n: docNum.size, allegato: true}); }
-    rows.push(['', '', '', 'TOTALE PRATICA', '', '', fmtE(t.tot)]);
+    rows.push(['', '', '', ...(isD ? [''] : []), 'TOTALE PRATICA', '', '', fmtE(t.tot)]);
     h2('Dettaglio spese');
-    table([{h: 'Data', w: 50}, {h: 'Categoria', w: 82}, {h: 'Natura', w: 74}, {h: 'Descrizione', w: 145}, {h: 'Pagamento', w: 52}, {h: 'Doc.', w: 44}, {h: 'EUR', w: 64, a: 'r'}], rows, {bold: new Set([rows.length - 1])});
+    table(isD ? [{h: 'Data', w: 53}, {h: 'Categoria', w: 67}, {h: 'Natura', w: 58}, {h: 'Imputazione', w: 70}, {h: 'Descrizione', w: 117}, {h: 'Pagamento', w: 50}, {h: 'Doc.', w: 36}, {h: 'EUR', w: 60, a: 'r'}]
+      : [{h: 'Data', w: 50}, {h: 'Categoria', w: 82}, {h: 'Natura', w: 74}, {h: 'Descrizione', w: 145}, {h: 'Pagamento', w: 52}, {h: 'Doc.', w: 44}, {h: 'EUR', w: 64, a: 'r'}], rows, {bold: new Set([rows.length - 1])});
+    if (isD) para('Imputazione: indicazione solo informativa per la ripartizione tra i soci. Fiscalmente tutte le voci sono spese di Delos documentate.', {size: 8, c: mute});
     if (t.oltreTetto > 0) para(`Vitto e alloggio oltre il tetto deducibile per la società: ${fmtE(t.oltreTetto)} EUR.`, {size: 8, c: mute});
     if (docNum.size) para('Documenti allegati nelle pagine seguenti: ' + [...docNum].map(([n, k]) => `#${k} ${n}`).join('; '), {size: 8, c: mute});
 
@@ -2483,6 +2604,8 @@ function openSettingsUI(tab = 'generale') {
         <label class="fld s6"><span>Richiedente (compare nelle note spese)</span><input data-c="richiedente" value="${esc(cfg.richiedente)}"></label><span class="fld s6"></span>
         <label class="fld s3 half"><span>Tetto vitto+alloggio Italia €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoItalia" value="${cfg.parametri.tettoItalia}"></label>
         <label class="fld s3 half"><span>Tetto estero €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoEstero" value="${cfg.parametri.tettoEstero}"></label>
+        <label class="fld s6"><span>Budget mensile "Struttura Delos" €</span><input type="number" step="1" min="0" data-c="parametri.budgetStruttura" value="${cfg.parametri.budgetStruttura ?? 200}"></label>
+        <p class="fld s6 small muted" style="justify-content:flex-end;margin:0">Solo indicativo: nel riquadro Delos mostra quanto hai speso di struttura nel mese, senza bloccare nulla.</p>
         </div>
         <div class="card" style="margin-top:16px"><h3>AI — su questo dispositivo</h3>
         <div class="fgrid"><label class="fld s8"><span>Chiave API Anthropic</span><input id="sKey" type="password" value="${esc(dev.apiKey)}" placeholder="sk-ant-…" autocomplete="off"></label>
