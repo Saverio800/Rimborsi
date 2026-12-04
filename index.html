@@ -157,7 +157,13 @@ table.grid{width:100%;border-collapse:collapse;min-width:1060px}
 .split-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}.split-l b{color:var(--text)}
 .split-sub{font-size:11.5px;color:var(--muted);text-align:right;margin-top:2px;font-variant-numeric:tabular-nums}
 .split .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
-.split.compact{margin-top:6px;width:200px;margin-left:auto}.split.compact .split-bar{height:6px}.split.compact .split-l{font-size:11px;margin-top:3px}
+.split.compact{margin-top:6px;width:200px;margin-left:auto}.split.compact .split-bar,.split.mid .split-bar{height:6px}.split.compact .split-l,.split.mid .split-l{font-size:11px;margin-top:3px}
+.split.mid{margin-top:6px}
+.kpi-nat{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.kpi-nat td{padding:3px 0;border-top:1px solid var(--line)}.kpi-nat tr:first-child td{border-top:0}.kpi-nat td:last-child{text-align:right;font-weight:600}
+.media{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.media-l{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12.5px;color:var(--muted)}.media-l b{color:var(--text);font-size:15px;font-variant-numeric:tabular-nums}
+.media-l small{display:block;font-size:11px;margin-top:1px}.media-l b{white-space:nowrap}
 @media (max-width:700px){.split.compact{width:150px}}
 .kpi-imp{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kpi-imp th{font-weight:500;color:var(--muted);text-align:right;padding:2px 0 3px;font-size:11px}.kpi-imp th:first-child{text-align:left}
@@ -290,7 +296,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -364,7 +370,7 @@ const INTESTAZIONI = {scontrino:'Scontrino / ricevuta', societa:'Fattura alla so
 const COLS = [['km','Km'],['telepass','Telepass'],['parcheggio','Parcheggio'],['vitto','Vitto'],['alloggio','Alloggio'],['altro','Altro']];
 const gruppoOf = s => s.gruppo || catOf(s.categoria).g;
 /* imputazione tra i soci (solo Delos): I individuale, S struttura Delos, D anticipo deal */
-const IMPUT = {I: 'Individuale', S: 'Struttura Delos', D: 'Anticipo deal'};
+const IMPUT = {I: 'Individuale', S: 'Struttura Delos'};   // 'Anticipo deal' tolto in 0.6.2: eventuali voci 'D' valgono Individuale
 const IMPUT_SHORT = {I: 'Individuale', S: 'Struttura', D: 'Anticipo deal'};
 const IMPUT_HINT = {I: 'Rimborso personale: in Delos vale come acconto sulla tua quota', S: 'Spesa della società anticipata da te: costo diviso 1/3 tra i soci', D: 'Spesa di un deal, da rimborsare dal veicolo'};
 const isDelos = id => id === 'delos' || /delos/i.test(socById(id)?.nome || '');
@@ -389,7 +395,7 @@ function defaultConfig() {
     deal: [],
     destinatari: [],
     orsKey: '',
-    parametri: {tettoItalia:180.76, tettoEstero:258.23, budgetStruttura:200}
+    parametri: {tettoItalia:180.76, tettoEstero:258.23}
   };
 }
 function normCfg(c) {
@@ -776,7 +782,7 @@ function checks(p, all = pratiche()) {
       }
       continue;
     }
-    if (g === 'R' && (!(s.ospiti || '').trim() || !(s.motivoRappr || '').trim())) force(`${lab}: per la rappresentanza indica ospiti e motivo.`);
+    if (g === 'R' && (!(s.ospiti || '').trim() || !(s.motivoRappr || '').trim())) warn(`${lab}: rappresentanza senza ${!(s.ospiti || '').trim() ? 'ospiti' : 'motivo'} indicati (utili al commercialista per la deducibilità).`);
     if (g === 'S' && s.fatturaIntestataA !== 'societa') warn(`${lab}: per un costo della società la fattura dovrebbe essere intestata a ${soc?.nome || 'la società'}.`);
     if (c.tracc && g === 'T' && s.pagamento && !TRACCIABILI.has(s.pagamento)) warn(`${lab}: pagamento non tracciabile, il rimborso può diventare tassabile.`);
     if (!(s.ricevute || []).length) warn(`${lab}: nessuna ricevuta allegata.`);
@@ -1009,37 +1015,37 @@ function renderApp() {
 function socStats() {
   const st = {};
   for (const s of S.cfg.societa) st[s.id] = {mat: 0, grp: {T: 0, S: 0, R: 0}, inviato: 0, bozze: 0, nBozze: 0, incassato: 0,
-    imp: {I: {mat: 0, inv: 0, boz: 0}, S: {mat: 0, inv: 0, boz: 0}, D: {mat: 0, inv: 0, boz: 0}}, strMese: 0};
-  const mese = budgetMese();
+    imp: {I: 0, S: 0}, primo: ''};
   for (const p of pratiche()) {
     const x = st[p.societaId]; if (!x) continue; const t = totals(p);
     x.mat = r2(x.mat + t.tot); for (const g in t.grp) x.grp[g] = r2(x.grp[g] + t.grp[g]);
     if (isDelos(p.societaId)) {
-      for (const k in t.imp) { const r = x.imp[k]; r.mat = r2(r.mat + t.imp[k]); if (p.stato === 'inviata') r.inv = r2(r.inv + t.imp[k]); else r.boz = r2(r.boz + t.imp[k]); }
-      for (const sp of p.spese || []) if (imputOf(sp, p) === 'S' && (sp.data || p.data || '').slice(0, 7) === mese) x.strMese = r2(x.strMese + (+sp.importo || 0));
+      x.imp.I = r2(x.imp.I + t.imp.I); x.imp.S = r2(x.imp.S + t.imp.S);
+      for (const sp of p.spese || []) { const m = (sp.data || p.data || '').slice(0, 7); if (m && (!x.primo || m < x.primo)) x.primo = m; }
     }
     if (p.stato === 'inviata') x.inviato = r2(x.inviato + t.tot); else { x.bozze = r2(x.bozze + t.tot); x.nBozze++; }
   }
   for (const pg of S.pag.pagamenti) if (st[pg.societaId]) st[pg.societaId].incassato = r2(st[pg.societaId].incassato + (+pg.importo || 0));
   return st;
 }
-/* mese di riferimento del budget Struttura: quello dei filtri se indicato, altrimenti il mese corrente */
-function budgetMese() { return S.f.anno && S.f.mese ? `${S.f.anno}-${String(S.f.mese).padStart(2, '0')}` : today().slice(0, 7); }
 const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
-/* barra Individuale | Collettivo (Struttura + Anticipo deal), senza percentuali */
-function splitBar(imp, compact = false) {
-  const I = imp.I || 0, Sx = imp.S || 0, D = imp.D || 0, C = r2(Sx + D);
+/* barra Individuale | Collettivo (Struttura), senza percentuali */
+function splitBar(imp, mode = '') {
+  const I = imp.I || 0, C = imp.S || 0;
   if (I + C <= 0) return '';
-  const bar = `<div class="split-bar">${I ? `<i class="sb-I" style="flex:${I}"></i>` : ''}${Sx ? `<i class="sb-S" style="flex:${Sx}"></i>` : ''}${D ? `<i class="sb-D" style="flex:${D}"></i>` : ''}</div>`;
-  if (compact) return `<div class="split compact" title="Individuale ${fmtE(I)} € · Collettivo ${fmtE(C)} € (Struttura ${fmtE(Sx)} · Anticipo deal ${fmtE(D)})">${bar}<div class="split-l"><span>Ind. <b>${fmtE(I)}</b></span><span>Coll. <b>${fmtE(C)}</b></span></div></div>`;
-  return `<div class="split">${bar}<div class="split-l"><span><i class="dot sb-I"></i>Individuale <b>${fmtE(I)}</b></span><span><i class="dot sb-S"></i>Collettivo <b>${fmtE(C)}</b></span></div>
-    ${C ? `<div class="split-sub">di cui <i class="dot sb-S"></i>Struttura ${fmtE(Sx)} · <i class="dot sb-D"></i>Anticipo deal ${fmtE(D)}</div>` : ''}</div>`;
+  const bar = `<div class="split-bar">${I ? `<i class="sb-I" style="flex:${I}"></i>` : ''}${C ? `<i class="sb-S" style="flex:${C}"></i>` : ''}</div>`;
+  if (mode) return `<div class="split ${mode}" title="Individuale ${fmtE(I)} € · Collettivo ${fmtE(C)} €">${bar}<div class="split-l"><span>Ind. <b>${fmtE(I)}</b></span><span>Coll. <b>${fmtE(C)}</b></span></div></div>`;
+  return `<div class="split">${bar}<div class="split-l"><span><i class="dot sb-I"></i>Individuale <b>${fmtE(I)}</b></span><span><i class="dot sb-S"></i>Collettivo <b>${fmtE(C)}</b></span></div></div>`;
 }
-function imputKPI(x) {
-  const bud = +S.cfg.parametri.budgetStruttura || 0, mese = budgetMese(), pct = bud ? Math.min(100, x.strMese / bud * 100) : 0, over = bud && x.strMese > bud;
-  return `<table class="kpi-imp"><thead><tr><th>Imputazione</th><th>Maturato</th><th>Inviato</th><th>Da inviare</th></tr></thead><tbody>
-    ${Object.keys(IMPUT).map(k => `<tr><td><span class="itag i-${k}">${IMPUT_SHORT[k]}</span></td><td>${fmtE(x.imp[k].mat)}</td><td>${fmtE(x.imp[k].inv)}</td><td>${fmtE(x.imp[k].boz)}</td></tr>`).join('')}</tbody></table>
-    ${bud ? `<div class="budget ${over ? 'over' : ''}" title="Indicatore informativo: la spesa resta di struttura anche oltre il budget"><div class="budget-l"><span>Struttura · ${MESI[+mese.slice(5) - 1]} ${mese.slice(0, 4)}</span><span><b>${fmtE(x.strMese)}</b> / ${fmtE(bud)} €${over ? ` · oltre di ${fmtE(x.strMese - bud)}` : ''}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>` : ''}`;
+/* media mensile dal mese della prima spesa Delos al mese corrente compreso */
+function mediaKPI(x) {
+  if (!x.primo) return '';
+  const cur = today().slice(0, 7), [y0, m0] = x.primo.split('-').map(Number), [y1, m1] = cur.split('-').map(Number);
+  const n = Math.max(1, (y1 - y0) * 12 + (m1 - m0) + 1), I = r2(x.imp.I / n), C = r2(x.imp.S / n);
+  return `<div class="media"><div class="media-l"><span>Media mensile<small>da ${MESI[m0 - 1]} ${y0} · ${n} ${n === 1 ? 'mese' : 'mesi'}</small></span><b>${fmtE(r2(I + C))} €</b></div>${splitBar({I, S: C}, 'mid')}</div>`;
+}
+function natKPI(x) {
+  return `<table class="kpi-nat"><tbody>${Object.entries(GROUPS).map(([g, l]) => `<tr><td>${l}</td><td>${fmtE(x.grp[g])}</td></tr>`).join('')}</tbody></table>`;
 }
 function renderKPIs() {
   const st = socStats();
@@ -1048,9 +1054,9 @@ function renderKPIs() {
     return `<div class="kpi" style="--c:${esc(s.colore || 'var(--accent)')}">
       <div class="kpi-head"><span class="kpi-name">${esc(s.nome)}</span><span style="display:flex;gap:6px">${s.fPiva || s.fSdi || s.qr ? `<button class="btn sm" data-act="fatt" data-soc="${esc(s.id)}">Dati fattura</button>` : ''}<button class="btn sm" data-act="add-pag" data-soc="${esc(s.id)}">+ Incasso</button></span></div>
       <div class="kpi-big">${fmtE(x.mat)} €<small>maturato</small></div>
-      ${isDelos(s.id) ? splitBar({I: x.imp.I.mat, S: x.imp.S.mat, D: x.imp.D.mat}) : ''}
-      <div class="kpi-groups">${Object.entries(GROUPS).map(([g, l]) => `<span>${l} <b>${fmtE(x.grp[g])}</b></span>`).join('')}</div>
-      ${isDelos(s.id) ? imputKPI(x) : ''}
+      ${isDelos(s.id) ? splitBar(x.imp) : ''}
+      ${natKPI(x)}
+      ${isDelos(s.id) ? mediaKPI(x) : ''}
       <div class="kpi-row">
         <div><span>Inviato</span><b>${fmtE(x.inviato)}</b></div>
         <div><span>Incassato</span><b>${fmtE(x.incassato)}</b></div>
@@ -1113,7 +1119,7 @@ function refreshMain() { if (!$('#kpis')) return; renderKPIs(); renderFilters();
 
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-flt]'); if (!t) return;
-  S.f[t.dataset.flt] = t.value; ls.set(FILT_KEY, S.f); renderTable(); if (t.dataset.flt === 'anno' || t.dataset.flt === 'mese') renderKPIs();
+  S.f[t.dataset.flt] = t.value; ls.set(FILT_KEY, S.f); renderTable();
 });
 document.addEventListener('click', e => {
   if (modals.length && e.target.closest('.overlay')) return;
@@ -1834,7 +1840,7 @@ function drawEditor(ed) {
 function refreshSlots(ed) {
   const d = ed.d, t = totals(d), sl = n => $(`[data-slot="${n}"]`, ed.m.sheet);
   sl('tot').textContent = fmtE(t.tot) + ' €';
-  sl('split').innerHTML = isDelos(d.societaId) && (t.imp.S || t.imp.D) ? splitBar(t.imp, true) : '';
+  sl('split').innerHTML = isDelos(d.societaId) && t.imp.S ? splitBar(t.imp, 'compact') : '';
   sl('avvisi').innerHTML = checks(d).map(c => `<li class="${c.lvl}" title="${LVL_NOTE[c.lvl]}">${ICON.warn}<span>${c.lvl === 'err' ? '<b>Blocca l\'invio:</b> ' : ''}${esc(c.m)}</span></li>`).join('');
   const ki = sl('kmimp'); if (ki && ed.editing?.s.categoria === 'km') ki.innerHTML = kmImpText(ed.editing.s, d);
 }
@@ -2122,7 +2128,6 @@ async function edClick(ed, e) {
       kmSpesa(s, d); const last = ls.get(LAST_KEY, {}); ls.set(LAST_KEY, Object.assign(last, {veicoloId: s.veicoloId}));
     } else {
       if (!(+s.importo > 0)) return toast('Indica l\'importo.', true);
-      if (gruppoOf(s) === 'R' && (!(s.ospiti || '').trim() || !(s.motivoRappr || '').trim())) return toast('Per la rappresentanza servono ospiti e motivo.', true);
       s.importo = r2(s.importo); finalizeSpesaFiles(ed, s);
     }
     if (ed.editing.idx === -1) d.spese.push(s); else d.spese[ed.editing.idx] = s;
@@ -2333,7 +2338,7 @@ function openExport() {
         <label class="fld s3 half"><span>Dal</span><input type="date" id="cDal" value="${sc.dal}"></label>
         <label class="fld s3 half"><span>Al</span><input type="date" id="cAl" value="${sc.al}"></label>
         <label class="fld s6"><span>Stato</span><select id="cSt"><option value="">Tutte</option><option value="bozza" ${sc.stato === 'bozza' ? 'selected' : ''}>Da inviare (bozze)</option><option value="inviata" ${sc.stato === 'inviata' ? 'selected' : ''}>Inviate</option></select></label></div>
-        <p class="small muted" style="margin-top:12px">Una riga per spesa e una per il rimborso km, con natura (trasferta / costo società / rappresentanza), intestatario della fattura, imponibile e IVA, ospiti e motivo della rappresentanza; per Delos anche l'imputazione tra i soci (la colonna Deal riporta il deal dell'anticipo, altrimenti quello della pratica). Formato per Excel italiano (separatore ;).<br><b>Riepilogo mensile Delos</b>: totali per mese × imputazione × deal, da riportare nella dashboard tempi e costi.</p>
+        <p class="small muted" style="margin-top:12px">Una riga per spesa e una per il rimborso km, con natura (trasferta / costo società / rappresentanza), intestatario della fattura, imponibile e IVA, ospiti e motivo della rappresentanza; per Delos anche l'imputazione tra i soci (Individuale / Struttura). Formato per Excel italiano (separatore ;).<br><b>Riepilogo mensile Delos</b>: totali per mese × imputazione × deal, da riportare nella dashboard tempi e costi.</p>
         <p><b id="cN">${list().length}</b> pratiche nel periodo.</p>`;
       foot().innerHTML = `<span class="spacer"></span><button class="btn" id="cMese" title="Mese × imputazione × deal, solo pratiche Delos">Riepilogo mensile Delos</button><button class="btn primary" id="cGo">Scarica CSV</button>`;
       const upd = () => { $('#cN', m.sheet).textContent = list().length; $('#cMese', m.sheet).disabled = !list().some(p => isDelos(p.societaId)); };
@@ -2622,8 +2627,6 @@ function openSettingsUI(tab = 'generale') {
         <label class="fld s6"><span>Richiedente (compare nelle note spese)</span><input data-c="richiedente" value="${esc(cfg.richiedente)}"></label><span class="fld s6"></span>
         <label class="fld s3 half"><span>Tetto vitto+alloggio Italia €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoItalia" value="${cfg.parametri.tettoItalia}"></label>
         <label class="fld s3 half"><span>Tetto estero €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoEstero" value="${cfg.parametri.tettoEstero}"></label>
-        <label class="fld s6"><span>Budget mensile "Struttura Delos" €</span><input type="number" step="1" min="0" data-c="parametri.budgetStruttura" value="${cfg.parametri.budgetStruttura ?? 200}"></label>
-        <p class="fld s6 small muted" style="justify-content:flex-end;margin:0">Solo indicativo: nel riquadro Delos mostra quanto hai speso di struttura nel mese, senza bloccare nulla.</p>
         </div>
         <div class="card" style="margin-top:16px"><h3>AI — su questo dispositivo</h3>
         <div class="fgrid"><label class="fld s8"><span>Chiave API Anthropic</span><input id="sKey" type="password" value="${esc(dev.apiKey)}" placeholder="sk-ant-…" autocomplete="off"></label>
