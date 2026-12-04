@@ -152,6 +152,13 @@ table.grid{width:100%;border-collapse:collapse;min-width:1060px}
 .itag{display:inline-block;font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px;border:1px solid var(--line-2);color:var(--muted);background:var(--surface);white-space:nowrap}
 .itag.i-S{color:#7a4fd0;border-color:#7a4fd055;background:#7a4fd012}.itag.i-D{color:#0f8a7a;border-color:#0f8a7a55;background:#0f8a7a12}
 .itag.bad{color:var(--bad);border-color:currentColor}.itag.mista{color:var(--warn);border-color:currentColor;background:transparent;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
+.split{margin-top:10px}.split-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--line)}
+.split-bar i{display:block;min-width:3px}.sb-I{background:#9aa0a8}.sb-S{background:#7a4fd0}.sb-D{background:#b49be8}
+.split-l{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}.split-l b{color:var(--text)}
+.split-sub{font-size:11.5px;color:var(--muted);text-align:right;margin-top:2px;font-variant-numeric:tabular-nums}
+.split .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.split.compact{margin-top:6px;width:200px;margin-left:auto}.split.compact .split-bar{height:6px}.split.compact .split-l{font-size:11px;margin-top:3px}
+@media (max-width:700px){.split.compact{width:150px}}
 .kpi-imp{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kpi-imp th{font-weight:500;color:var(--muted);text-align:right;padding:2px 0 3px;font-size:11px}.kpi-imp th:first-child{text-align:left}
 .kpi-imp td{text-align:right;padding:2px 0}.kpi-imp td:first-child{text-align:left}.kpi-imp .itag{margin-left:0}
@@ -283,7 +290,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -1019,6 +1026,15 @@ function socStats() {
 /* mese di riferimento del budget Struttura: quello dei filtri se indicato, altrimenti il mese corrente */
 function budgetMese() { return S.f.anno && S.f.mese ? `${S.f.anno}-${String(S.f.mese).padStart(2, '0')}` : today().slice(0, 7); }
 const MESI = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+/* barra Individuale | Collettivo (Struttura + Anticipo deal), senza percentuali */
+function splitBar(imp, compact = false) {
+  const I = imp.I || 0, Sx = imp.S || 0, D = imp.D || 0, C = r2(Sx + D);
+  if (I + C <= 0) return '';
+  const bar = `<div class="split-bar">${I ? `<i class="sb-I" style="flex:${I}"></i>` : ''}${Sx ? `<i class="sb-S" style="flex:${Sx}"></i>` : ''}${D ? `<i class="sb-D" style="flex:${D}"></i>` : ''}</div>`;
+  if (compact) return `<div class="split compact" title="Individuale ${fmtE(I)} € · Collettivo ${fmtE(C)} € (Struttura ${fmtE(Sx)} · Anticipo deal ${fmtE(D)})">${bar}<div class="split-l"><span>Ind. <b>${fmtE(I)}</b></span><span>Coll. <b>${fmtE(C)}</b></span></div></div>`;
+  return `<div class="split">${bar}<div class="split-l"><span><i class="dot sb-I"></i>Individuale <b>${fmtE(I)}</b></span><span><i class="dot sb-S"></i>Collettivo <b>${fmtE(C)}</b></span></div>
+    ${C ? `<div class="split-sub">di cui <i class="dot sb-S"></i>Struttura ${fmtE(Sx)} · <i class="dot sb-D"></i>Anticipo deal ${fmtE(D)}</div>` : ''}</div>`;
+}
 function imputKPI(x) {
   const bud = +S.cfg.parametri.budgetStruttura || 0, mese = budgetMese(), pct = bud ? Math.min(100, x.strMese / bud * 100) : 0, over = bud && x.strMese > bud;
   return `<table class="kpi-imp"><thead><tr><th>Imputazione</th><th>Maturato</th><th>Inviato</th><th>Da inviare</th></tr></thead><tbody>
@@ -1032,6 +1048,7 @@ function renderKPIs() {
     return `<div class="kpi" style="--c:${esc(s.colore || 'var(--accent)')}">
       <div class="kpi-head"><span class="kpi-name">${esc(s.nome)}</span><span style="display:flex;gap:6px">${s.fPiva || s.fSdi || s.qr ? `<button class="btn sm" data-act="fatt" data-soc="${esc(s.id)}">Dati fattura</button>` : ''}<button class="btn sm" data-act="add-pag" data-soc="${esc(s.id)}">+ Incasso</button></span></div>
       <div class="kpi-big">${fmtE(x.mat)} €<small>maturato</small></div>
+      ${isDelos(s.id) ? splitBar({I: x.imp.I.mat, S: x.imp.S.mat, D: x.imp.D.mat}) : ''}
       <div class="kpi-groups">${Object.entries(GROUPS).map(([g, l]) => `<span>${l} <b>${fmtE(x.grp[g])}</b></span>`).join('')}</div>
       ${isDelos(s.id) ? imputKPI(x) : ''}
       <div class="kpi-row">
@@ -1770,7 +1787,7 @@ function drawEditor(ed) {
   ed.m.sheet.innerHTML = `
     <div class="sheet-head">
       <div><div class="eyebrow">${esc(d.id || 'Nuova')} · ${tr ? 'Trasferta' : 'Spesa singola'}</div><h2>${esc(d.luogo || (tr ? 'Nuova trasferta' : 'Nuova spesa'))}</h2></div>
-      <div class="head-tot"><span class="pill st-${d.stato}">${d.stato === 'inviata' ? 'Inviata' + (d.invioId ? ' · ' + esc(d.invioId) : '') : 'Bozza'}</span><div class="big" data-slot="tot"></div></div>
+      <div class="head-tot"><span class="pill st-${d.stato}">${d.stato === 'inviata' ? 'Inviata' + (d.invioId ? ' · ' + esc(d.invioId) : '') : 'Bozza'}</span><div class="big" data-slot="tot"></div><div data-slot="split"></div></div>
       <button class="icon-btn" data-act="close">${ICON.x}</button>
     </div>
     <div class="sheet-body">
@@ -1817,6 +1834,7 @@ function drawEditor(ed) {
 function refreshSlots(ed) {
   const d = ed.d, t = totals(d), sl = n => $(`[data-slot="${n}"]`, ed.m.sheet);
   sl('tot').textContent = fmtE(t.tot) + ' €';
+  sl('split').innerHTML = isDelos(d.societaId) && (t.imp.S || t.imp.D) ? splitBar(t.imp, true) : '';
   sl('avvisi').innerHTML = checks(d).map(c => `<li class="${c.lvl}" title="${LVL_NOTE[c.lvl]}">${ICON.warn}<span>${c.lvl === 'err' ? '<b>Blocca l\'invio:</b> ' : ''}${esc(c.m)}</span></li>`).join('');
   const ki = sl('kmimp'); if (ki && ed.editing?.s.categoria === 'km') ki.innerHTML = kmImpText(ed.editing.s, d);
 }
