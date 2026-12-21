@@ -17,13 +17,13 @@
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#141413;--surface:#1c1c1a;--surface-2:#252522;--line:#33322e;--line-2:#45443e;
-  --text:#ecebe5;--muted:#a3a198;--faint:#77756d;
-  --accent:#7b9bff;--accent-ink:#0f1630;--accent-soft:#1f2744;
-  --ok:#5fca93;--ok-soft:#173326;--warn:#f0a94b;--warn-soft:#3a2a12;--bad:#ff8a7a;--bad-soft:#3e1d19;
-  --ai:#1d2848;--ai-line:#4864b8;--guess:#3a2f15;--guess-line:#8f6c25;
+  --bg:#0e2046;--surface:#15295a;--surface-2:#1c3268;--line:#2a4378;--line-2:#3a568e;
+  --text:#eef2fb;--muted:#a9b6d3;--faint:#7486ab;
+  --accent:#8fb0ff;--accent-ink:#0b1a3a;--accent-soft:#223d78;
+  --ok:#5fd39b;--ok-soft:#163a3a;--warn:#f3b25a;--warn-soft:#3b3328;--bad:#ff8f86;--bad-soft:#40283a;
+  --ai:#163e5c;--ai-line:#46b4e0;--guess:#3b3420;--guess-line:#b08a32;
   --gT:#7aa7f0;--gS:#b393ea;--gR:#ee9a62;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+  --shadow:0 1px 2px rgba(3,8,25,.35),0 10px 30px rgba(3,8,25,.45);
 }}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -152,6 +152,19 @@ table.grid{width:100%;border-collapse:collapse;min-width:1060px}
 .itag{display:inline-block;font-size:10.5px;font-weight:600;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px;border:1px solid var(--line-2);color:var(--muted);background:var(--surface);white-space:nowrap}
 .itag.i-S{color:#7a4fd0;border-color:#7a4fd055;background:#7a4fd012}.itag.i-D{color:#0f8a7a;border-color:#0f8a7a55;background:#0f8a7a12}
 .itag.az{color:#b4560e;border-color:#b4560e55;background:#b4560e12}
+.wz-prog{display:flex;gap:4px;padding:0 20px 4px}.wz-prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}.wz-prog i.on{background:var(--accent)}
+.t-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.t-tags .itag{margin-left:0;font-size:10px;padding:0 6px}
+.itag.tg-nat{background:transparent;border-color:currentColor;opacity:.85}
+.tagbar{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.tagbtn{border:1px solid var(--line-2);background:var(--surface);color:var(--muted);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+.tagbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:700px){.tagbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.t-tags .tg-nat{display:none}}
+.itag.appr{color:var(--bad);border-color:currentColor;background:transparent;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
+.ro-val{padding:7px 0 0;font-weight:500}
+.provv{color:var(--warn);font-size:.92em}
+.ires-note{font-size:11.5px;color:var(--warn);margin-top:3px}
+.s-ires{display:block;font-size:10.5px;font-weight:500;color:var(--warn);white-space:nowrap;margin-top:1px}
+.kpi-ires{font-size:11.5px;color:var(--muted);margin-top:6px}.kpi-ires b{color:var(--warn)}
 .head-az{font-size:11.5px;color:var(--muted);text-align:right;margin-top:2px;font-variant-numeric:tabular-nums}.head-az b{color:var(--text)}
 .itag.bad{color:var(--bad);border-color:currentColor}.itag.mista{color:var(--warn);border-color:currentColor;background:transparent;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px}
 .split{margin-top:10px}.split-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;background:var(--line)}
@@ -298,7 +311,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.6.3';
+const APP_VERSION = '0.7.0';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -349,13 +362,13 @@ const ICON = {
 /* ---------------- dominio ---------------- */
 const CATS = [
   {id:'km',          label:'Rimborso km auto propria', short:'km',          g:'T', col:'km'},
-  {id:'pedaggio',    label:'Pedaggio / Telepass',      short:'pedaggio',    g:'T', col:'telepass'},
-  {id:'parcheggio',  label:'Parcheggio',               short:'parcheggio',  g:'T', col:'parcheggio'},
+  {id:'pedaggio',    label:'Pedaggio / Telepass',      short:'pedaggio',    g:'T', col:'pedpar'},
+  {id:'parcheggio',  label:'Parcheggio',               short:'parcheggio',  g:'T', col:'pedpar'},
   {id:'vitto',       label:'Vitto',                    short:'vitto',       g:'T', col:'vitto',    tracc:true, tetto:true},
   {id:'alloggio',    label:'Alloggio',                 short:'alloggio',    g:'T', col:'alloggio', tracc:true, tetto:true},
-  {id:'treno_aereo', label:'Treno / aereo',            short:'viaggio',     g:'T', col:'altro',    tracc:true},
-  {id:'taxi',        label:'Taxi / NCC',               short:'taxi',        g:'T', col:'altro',    tracc:true},
-  {id:'mezzi',       label:'Mezzi pubblici',           short:'mezzi',       g:'T', col:'altro'},
+  {id:'treno_aereo', label:'Treno / aereo',            short:'viaggio',     g:'T', col:'trasp',    tracc:true},
+  {id:'taxi',        label:'Taxi / NCC',               short:'taxi',        g:'T', col:'trasp',    tracc:true},
+  {id:'mezzi',       label:'Mezzi pubblici',           short:'mezzi',       g:'T', col:'trasp'},
   {id:'altro_trasf', label:'Altra spesa di trasferta', short:'altro',       g:'T', col:'altro'},
   {id:'conferenza',  label:'Conferenza / corso',       short:'conferenza',  g:'S', col:'altro'},
   {id:'software',    label:'Software / abbonamento',   short:'software',    g:'S', col:'altro'},
@@ -370,17 +383,44 @@ const PAGAMENTI = {carta:'Carta', bancomat:'Bancomat', bonifico:'Bonifico', tele
 const isAz = s => s.pagamento === 'aziendale';   // pagata con la carta aziendale: documentata ma non a rimborso
 const TRACCIABILI = new Set(['carta','bancomat','bonifico','telepass']);
 const INTESTAZIONI = {scontrino:'Scontrino / ricevuta', societa:'Fattura alla società', me:'Fattura a me'};
-const COLS = [['km','Km'],['telepass','Telepass'],['parcheggio','Parcheggio'],['vitto','Vitto'],['alloggio','Alloggio'],['altro','Altro']];
+const COLS = [['km','Km'],['pedpar','Pedaggi e parcheggi'],['trasp','Trasporti'],['vitto','Vitto'],['alloggio','Alloggio'],['altro','Rappr. e altro']];
 const gruppoOf = s => s.gruppo || catOf(s.categoria).g;
 /* imputazione tra i soci (solo Delos): I individuale, S struttura Delos, D anticipo deal */
 const IMPUT = {I: 'Individuale', S: 'Struttura Delos'};   // 'Anticipo deal' tolto in 0.6.2: eventuali voci 'D' valgono Individuale
 const IMPUT_SHORT = {I: 'Individuale', S: 'Struttura', D: 'Anticipo deal'};
 const IMPUT_HINT = {I: 'Rimborso personale: in Delos vale come acconto sulla tua quota', S: 'Spesa della società anticipata da te: costo diviso 1/3 tra i soci', D: 'Spesa di un deal, da rimborsare dal veicolo'};
+const isDelosSoc = so => !!so && (so.id === 'delos' || /delos/i.test(so.nome || ''));
 const isDelos = id => id === 'delos' || /delos/i.test(socById(id)?.nome || '');
+const sameName = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+/* approvazione (solo Delos): compila il Richiedente, approva uno degli altri consiglieri */
+function approvatori(socId) { const so = socById(socId); return isDelosSoc(so) ? (so.consiglieri || []).filter(n => n.trim() && !sameName(n, S.cfg.richiedente)) : []; }
+const needsApproval = p => isDelos(p.societaId) && p.stato !== 'inviata' && !(p.approvataDa || '').trim();
 const imputOf = (s, p) => isDelos(p.societaId) ? (isAz(s) ? 'S' : IMPUT[s.imput] ? s.imput : 'I') : null;   // carta aziendale = sempre Struttura
 const imputDeal = (s, p) => imputOf(s, p) === 'D' ? (dealById(s.imputDealId)?.nome || '') : '';
 const rowDeal = (s, p) => imputOf(s, p) === 'D' ? imputDeal(s, p) : dealName(p);
 const imputLabel = (s, p) => { const k = imputOf(s, p); return k ? IMPUT[k] + (k === 'D' ? ': ' + (imputDeal(s, p) || 'deal mancante') : '') : ''; };
+/* etichette di una pratica: imputazione (solo Delos), natura presenti, carta aziendale, da approvare */
+const TAGS = [['ind', 'Individuale'], ['str', 'Struttura'], ['mista', 'Mista'], ['T', 'Trasferta'], ['S', 'Costo società'], ['R', 'Rappresentanza'], ['az', 'Carta aziendale'], ['appr', 'Da approvare']];
+function tagsOf(p) {
+  const t = new Set(), sp = p.spese || [];
+  if (isDelos(p.societaId) && sp.length) { const k = new Set(sp.map(x => imputOf(x, p))); t.add(k.size > 1 ? 'mista' : k.has('S') ? 'str' : 'ind'); }
+  for (const x of sp) t.add(gruppoOf(x));
+  if (sp.some(isAz)) t.add('az');
+  if (needsApproval(p)) t.add('appr');
+  return t;
+}
+function tagChips(p) {
+  const t = tagsOf(p), out = [];
+  if (t.has('ind')) out.push('<span class="itag i-I">Individuale</span>');
+  if (t.has('str')) out.push('<span class="itag i-S">Struttura</span>');
+  if (t.has('mista')) out.push('<span class="itag mista" title="Voci individuali e collettive: si può dividere">Mista</span>');
+  for (const g of ['T', 'S', 'R']) if (t.has(g)) out.push(`<span class="itag tg-nat g-${g}">${GROUPS[g]}</span>`);
+  if (t.has('az')) out.push('<span class="itag az">Carta aziendale</span>');
+  if (t.has('appr')) out.push('<span class="itag appr" title="Indica nella pratica il consigliere che l\'ha approvata">Da approvare</span>');
+  return out.length ? `<div class="t-tags">${out.join('')}</div>` : '';
+}
+const tagMatch = (p, sel) => { if (!sel?.length) return true; const t = tagsOf(p); return sel.every(k => t.has(k)); };
+function tagBar(sel, attr = 'data-tag') { return `<div class="tagbar">${TAGS.map(([k, l]) => `<button class="tagbtn ${sel.includes(k) ? 'on' : ''}" ${attr}="${k}">${l}</button>`).join('')}</div>`; }
 const isMista = p => new Set((p.spese || []).map(s => imputOf(s, p)).filter(Boolean)).size > 1;
 
 function defaultConfig() {
@@ -388,24 +428,40 @@ function defaultConfig() {
     schema: 1,
     richiedente: 'Saverio Ramirez',
     societa: [
-      {id:'delos', nome:'Delos S.r.l.', comuneSede:'', attivaDal:'', colore:'#2f6fd0'},
+      {id:'delos', nome:'Delos S.r.l.', comuneSede:'', attivaDal:'', colore:'#8a94a6', consiglieri: CONSIGLIERI_DELOS.slice(), cartellaCondivisa: ''},
       {id:'emba', nome:'EMBA Capital Partners', comuneSede:'', attivaDal:'', colore:'#c0571b'}
     ],
     veicoli: [
-      {id:'cayenne', nome:'Porsche Cayenne E-Hybrid', targa:'', tariffe:[{anno:2026, euroKm:1.2916, fonte:'ACI GU 23/12/2025 — provvisoria (Cayenne 3.0 V6)'}]}
+      {id:'cayenne', nome:'Porsche Cayenne E-Hybrid', targa:'', alim:'ibrida_benzina', tariffe:[{anno:2026, euroKm:1.2916, fonte:'ACI GU 23/12/2025 — provvisoria (Cayenne 3.0 V6)'}]}
     ],
     luoghi: [],
     deal: [],
     destinatari: [],
     orsKey: '',
-    parametri: {tettoItalia:180.76, tettoEstero:258.23}
+    parametri: {tettoItalia:180.76, tettoEstero:258.23},
+    fiscale: defaultFiscale()
   };
 }
+/* deducibilità dei rimborsi km per la società (art. 95 c.3 TUIR): tetto = costo ACI di un'auto da 17 CV benzina / 20 CV gasolio */
+function defaultFiscale() {
+  return {ires: 24, rif: 'B', nomeA: 'Auto media da 17 CV (valore indicativo)', nomeB: 'Porsche Macan 2.0 265CV · GU colonna 15.000 km', nomeG: '',
+    ded: [{anno: 2026, A: 0.5226, B: 1.0265, G: null}]};
+}
+const CONSIGLIERI_DELOS = ['Saverio Ramirez', 'Alberto Di Muro', 'Paolo Catona'];
+const ALIM = {benzina: 'Benzina', ibrida_benzina: 'Ibrida benzina / plug-in', gasolio: 'Gasolio', ibrida_gasolio: 'Ibrida gasolio', elettrica: 'Elettrica'};
+const RIF_LABEL = {A: 'A · auto media da 17 CV', B: 'B · modello simile entro 17 CV', C: 'C · riferimento pari alla tua tariffa (IRES zero)'};
 function normCfg(c) {
   const d = defaultConfig(), x = Object.assign(d, c || {});
   x.parametri = Object.assign(defaultConfig().parametri, (c || {}).parametri);
   for (const k of ['societa', 'veicoli', 'luoghi', 'deal', 'destinatari']) if (!Array.isArray(x[k])) x[k] = [];
-  for (const v of x.veicoli) v.tariffe = (v.tariffe || []).map(t => ({anno: +t.anno || '', euroKm: parseNum(t.euroKm), fonte: t.fonte || ''}));
+  for (const v of x.veicoli) { v.tariffe = (v.tariffe || []).map(t => ({anno: +t.anno || '', euroKm: parseNum(t.euroKm), fonte: t.fonte || ''})); if (!ALIM[v.alim]) v.alim = 'benzina'; }
+  for (const so of x.societa) if (isDelosSoc(so)) {
+    if (!Array.isArray(so.consiglieri) || !so.consiglieri.length) so.consiglieri = CONSIGLIERI_DELOS.slice();
+    if (so.colore === '#2f6fd0') so.colore = '#8a94a6';   // 0.7.0: Delos passa dal blu al grigio (solo se ancora col colore originale)
+  }
+  x.fiscale = Object.assign(defaultFiscale(), (c || {}).fiscale || {});
+  x.fiscale.ded = (x.fiscale.ded || []).map(r => ({anno: +r.anno || '', A: parseNum(r.A), B: parseNum(r.B), G: parseNum(r.G)}));
+  if (!RIF_LABEL[x.fiscale.rif]) x.fiscale.rif = 'B';
   return x;
 }
 function parseNum(v) { if (v === '' || v == null) return null; const n = +String(v).trim().replace(/\s/g, '').replace(',', '.'); return isFinite(n) ? n : null; }
@@ -416,7 +472,8 @@ let dev = Object.assign({mode:null, clientId:'', root:'', apiKey:'', model:DEFAU
 const saveDev = () => ls.set(DEV_KEY, dev);
 let fs = null;
 const S = {cfg:null, cfgEtag:null, idx:null, idxEtag:null, pag:null, pagEtag:null,
-  f: Object.assign({anno:'', mese:'', soc:'', stato:'', q:''}, ls.get(FILT_KEY, {}))};
+  f: Object.assign({anno:'', mese:'', soc:'', stato:'', q:'', tags:[]}, ls.get(FILT_KEY, {}))};
+if (!Array.isArray(S.f.tags)) S.f.tags = [];
 const pratiche = () => Object.values(S.idx?.pratiche || {});
 const socById = id => S.cfg.societa.find(s => s.id === id);
 const vehById = id => S.cfg.veicoli.find(v => v.id === id);
@@ -663,7 +720,8 @@ async function writePointer(obj) {
 async function loadAll() {
   const c = await fs.readJSON('config.json');
   if (c) { S.cfg = normCfg(c.data); S.cfgEtag = c.etag; }
-  else { S.cfg = defaultConfig(); S.cfgEtag = await fs.writeJSON('config.json', S.cfg); }
+  else { S.cfg = dev.soci ? normCfg({richiedente: '', societa: [], veicoli: [], luoghi: [], deal: [], destinatari: []}) : defaultConfig(); S.cfgEtag = await fs.writeJSON('config.json', S.cfg); S.cfgCreated = true; }
+  if (!dev.apiKey && S.cfg.apiKey) { dev.apiKey = S.cfg.apiKey; saveDev(); }
   const i = await fs.readJSON('indice.json');
   if (i) { S.idx = Object.assign({pratiche: {}, invii: {}, cestino: {}}, i.data); S.idxEtag = i.etag; for (const k in S.idx.pratiche) migratePratica(S.idx.pratiche[k]); }
   else { S.idx = {schema: 1, pratiche: {}, invii: {}, cestino: {}}; S.idxEtag = await fs.writeJSON('indice.json', S.idx); }
@@ -711,10 +769,14 @@ async function rebuildIndex() {
 }
 
 /* ---------------- calcoli ---------------- */
-function tariffaFor(veicoloId, anno) {
-  const v = vehById(veicoloId); const t = v?.tariffe?.find(x => +x.anno === +anno);
-  return t ? parseNum(t.euroKm) : null;
+/* valore dell'anno o, se manca, quello dell'anno precedente più recente (provvisorio) */
+function yearValue(rows, anno, key) {
+  const ok = (rows || []).filter(r => r.anno && parseNum(r[key]) != null).sort((a, b) => b.anno - a.anno);
+  const ex = ok.find(r => +r.anno === +anno); if (ex) return {v: parseNum(ex[key]), anno: +ex.anno, provv: false};
+  const pr = ok.find(r => +r.anno < +anno); return pr ? {v: parseNum(pr[key]), anno: +pr.anno, provv: true} : null;
 }
+function tariffaInfo(veicoloId, anno) { return yearValue(vehById(veicoloId)?.tariffe, anno, 'euroKm'); }
+function tariffaFor(veicoloId, anno) { return tariffaInfo(veicoloId, anno)?.v ?? null; }
 /* migrazione dal modello 0.1 (km nell'intestazione) al modello 0.2 (km come spesa) */
 function migratePratica(p) {
   if (!p || p.schema >= 2) return p;
@@ -735,17 +797,38 @@ function kmPercorso(s) {
   return stop.join(' → ') + (via.length ? ` (via ${via.join(', ')})` : '');
 }
 /* aggiorna tariffa e importo di una spesa km; restituisce {km, tariffa, importo, missing} */
-function kmSpesa(s, p) {
+function kmSpesa(s, p, sim = false) {
   const anno = yearOf(s.data || p?.data);
-  const t = s.tariffaCongelata != null ? s.tariffaCongelata : (s.veicoloId ? tariffaFor(s.veicoloId, anno) : null);
+  const ti = s.tariffaCongelata != null && !sim ? {v: s.tariffaCongelata, anno, provv: false} : (s.veicoloId ? tariffaInfo(s.veicoloId, anno) : null);
+  const t = ti ? ti.v : null;
   s.tariffa = t; s.importo = t == null ? 0 : r2((+s.km || 0) * t); s.descrizione = kmPercorso(s);
-  return {km: +s.km || 0, tariffa: t, importo: s.importo, missing: !!s.veicoloId && t == null, anno};
+  return {km: +s.km || 0, tariffa: t, importo: s.importo, missing: !!s.veicoloId && t == null, anno, provv: !!ti?.provv, annoT: ti?.anno};
+}
+/* IRES sulla quota km non deducibile (solo Delos). Non riduce il rimborso: è un addebito sulla quota del socio. */
+function kmIres(s, p) {
+  const k = kmSpesa(s, p, S.simulazione), out = {ires: 0, nonDed: 0, D: null, aliq: null, provv: false, missing: false, nolimit: false, anno: k.anno, annoD: null};
+  if (!isDelos(p.societaId) || k.tariffa == null || !(k.km > 0)) return out;
+  const F = S.cfg.fiscale, v = vehById(s.veicoloId), alim = v?.alim || 'benzina';
+  if (s.dedCongelata != null && !S.simulazione) { out.D = s.dedCongelata; out.aliq = s.iresCongelata ?? F.ires; }
+  else if (alim === 'elettrica') { out.nolimit = true; return out; }
+  else {
+    out.aliq = +F.ires || 0;
+    if (/gasolio/.test(alim)) { const r = yearValue(F.ded, k.anno, 'G'); if (!r) { out.missing = true; return out; } out.D = r.v; out.provv = r.provv; out.annoD = r.anno; }
+    else if (F.rif === 'C') out.D = k.tariffa;
+    else { const r = yearValue(F.ded, k.anno, F.rif); if (!r) { out.missing = true; return out; } out.D = r.v; out.provv = r.provv; out.annoD = r.anno; }
+  }
+  const dk = Math.max(0, k.tariffa - out.D);
+  out.nonDed = r2(k.km * dk); out.ires = r2(k.km * dk * out.aliq / 100); out.nonDedKm = dk;
+  return out;
 }
 function totals(p) {
-  const cols = {km: 0, telepass: 0, parcheggio: 0, vitto: 0, alloggio: 0, altro: 0}, grp = {T: 0, S: 0, R: 0}, imp = {I: 0, S: 0, D: 0}; let az = 0;
-  let vittoAll = 0, kmTot = 0, kmImp = 0;
+  const cols = {km: 0, pedpar: 0, trasp: 0, vitto: 0, alloggio: 0, altro: 0}, grp = {T: 0, S: 0, R: 0}, imp = {I: 0, S: 0, D: 0}; let az = 0;
+  let vittoAll = 0, kmTot = 0, kmImp = 0, ires = 0, nonDed = 0; const iresImp = {I: 0, S: 0};
   for (const s of p.spese || []) {
-    if (s.categoria === 'km') { const k = kmSpesa(s, p); kmTot += k.km; kmImp = r2(kmImp + k.importo); }
+    if (s.categoria === 'km') {
+      const k = kmSpesa(s, p); kmTot += k.km; kmImp = r2(kmImp + k.importo);
+      const x = kmIres(s, p); if (x.ires) { ires = r2(ires + x.ires); nonDed = r2(nonDed + x.nonDed); const ik = imputOf(s, p) === 'S' ? 'S' : 'I'; iresImp[ik] = r2(iresImp[ik] + x.ires); }
+    }
     const c = catOf(s.categoria), v = r2(s.importo), g = gruppoOf(s);
     cols[c.col] = r2(cols[c.col] + v); grp[g] = r2(grp[g] + v);
     const ik = imputOf(s, p); if (ik) imp[ik] = r2(imp[ik] + v);
@@ -758,7 +841,7 @@ function totals(p) {
     const tetto = (p.estero ? S.cfg.parametri.tettoEstero : S.cfg.parametri.tettoItalia) * daysBetween(p.data, p.dataFine);
     oltreTetto = Math.max(0, r2(vittoAll - tetto));
   }
-  return {cols, grp, imp, tot, az, rimb: r2(tot - az), kmTot, kmImp, vittoAll, oltreTetto};
+  return {cols, grp, imp, tot, az, rimb: r2(tot - az), kmTot, kmImp, vittoAll, oltreTetto, ires, iresImp, nonDed};
 }
 const anteCost = p => { const soc = socById(p.societaId); return !!(soc?.attivaDal && p.data && p.data < soc.attivaDal); };
 const LVL_NOTE = {err: 'Blocca l\'invio', force: 'Da completare (forzabile all\'invio)', warn: 'Avviso'};
@@ -768,6 +851,7 @@ function checks(p, all = pratiche()) {
   if (!p.data) err('Manca la data.');
   if (!soc) err('Seleziona la società.');
   if (!(p.motivo || '').trim()) force('Manca il motivo.');
+  if (needsApproval(p)) err('Manca l\'approvazione: indica il consigliere che l\'ha approvata (campo "Approvata da").');
   if (anteCost(p)) force(`Data precedente all'inizio attività di ${soc.nome} (${fmtD(soc.attivaDal)}): verrà segnalata come spesa ante costituzione.`);
   if (soc && !soc.attivaDal && soc.id === 'delos') warn(`${soc.nome}: data di inizio attività non impostata (Impostazioni → Società).`);
   for (const s of p.spese || []) {
@@ -778,6 +862,10 @@ function checks(p, all = pratiche()) {
       const k = kmSpesa(s, p), v = vehById(s.veicoloId);
       if (!s.veicoloId) err('Rimborso km: scegli il veicolo.');
       else if (k.missing) err(`Manca la tariffa ACI ${k.anno} per ${v?.nome || 'il veicolo'} (Impostazioni → Veicoli).`);
+      else if (k.provv) force(`Tariffa ACI ${k.anno} non ancora inserita per ${v?.nome || 'il veicolo'}: uso provvisoriamente quella ${k.annoT}. All'invio verrà congelata così.`);
+      const xi = kmIres(s, p);
+      if (xi.missing) warn(`Tariffa deducibile ${k.anno} mancante (Impostazioni → Generale → Deducibilità km): IRES sulla quota non deducibile non calcolata.`);
+      else if (xi.provv) warn(`Tariffa deducibile ${k.anno} non ancora inserita: uso provvisoriamente quella ${xi.annoD}.`);
       if (!(+s.km > 0)) err('Rimborso km: km mancanti.');
       if ((s.tappe || []).length < 2) warn('Rimborso km: indica almeno partenza e arrivo.');
       if (s.kmFonte === 'stima') warn('Rimborso km: distanza stimata dall\'AI. Premi "Calcola km" sulla riga del rimborso per il valore stradale.');
@@ -916,6 +1004,7 @@ async function computeKm(s, p) {
 async function boot() {
   try {
     const qs = new URLSearchParams(location.search);
+    if (qs.get('cid')) { dev.clientId = qs.get('cid'); if (qs.get('soci')) dev.soci = true; saveDev(); history.replaceState(null, '', location.pathname); }
     if (qs.get('code') || qs.get('error')) { busy('Accesso a Microsoft…'); await handleRedirect(qs); busy(null); }
     if (!dev.mode) return showWelcome();
     if (dev.mode === 'local') { fs = new LocalFS(); await loadAll(); return renderApp(); }
@@ -924,9 +1013,11 @@ async function boot() {
     if (!dev.root) {
       const ptr = await readPointer().catch(() => null);
       if (ptr?.root) { dev.root = ptr.root; saveDev(); }
+      else if (dev.soci) { busy('Preparo l\'archivio nel tuo OneDrive…'); await odCreateFolder('', SOCI_ROOT).catch(() => {}); dev.root = SOCI_ROOT; saveDev(); await writePointer({root: SOCI_ROOT, aggiornato: new Date().toISOString()}).catch(() => {}); }
       else { busy(null); return pickFolder(true); }
     }
     fs = new GraphFS(dev.root); await loadAll(); busy(null); renderApp();
+    if (S.cfgCreated || (dev.soci && !S.cfg.setupDone)) openWizard();
   } catch (e) {
     busy(null); console.error(e);
     if (e.auth) { tok.clear(); return showWelcome('La sessione Microsoft è scaduta o non valida: accedi di nuovo. (' + errMsg(e) + ')'); }
@@ -936,8 +1027,22 @@ async function boot() {
   }
 }
 
+const SOCI_ROOT = 'Rimborsi Delos';
 function showWelcome(msg) {
   $('#topbar').classList.add('hidden');
+  if (dev.soci && dev.clientId) {
+    $('#app').innerHTML = `<div class="welcome"><h1>Rimborsi Delos</h1>
+      <p class="muted">Trasferte, spese e note spese verso Delos S.r.l. I tuoi dati restano nel tuo OneDrive personale, in una cartella dell'app: nessun altro li vede.</p>
+      ${msg ? `<div class="banner info">${esc(msg)}</div>` : ''}
+      <div class="card" style="max-width:520px"><h3>Per iniziare</h3>
+        <ol class="small" style="padding-left:18px;line-height:1.7;margin:0 0 12px"><li>Accedi con il tuo <b>account Microsoft personale</b> (Outlook, Hotmail, Live o quello di Windows).</li>
+        <li>Microsoft ti chiede di autorizzare l'app ad accedere ai tuoi file OneDrive: conferma. Può comparire la scritta "app non verificata": è normale, l'app è di Delos.</li>
+        <li>Al ritorno una procedura guidata ti aiuta a configurare tutto in pochi minuti.</li></ol>
+        <button class="btn primary" id="wLogin">Accedi con Microsoft</button></div>
+      <p class="small muted" style="margin-top:24px">Versione ${APP_VERSION}</p></div>`;
+    $('#wLogin').onclick = () => guard(msLogin);
+    return;
+  }
   $('#app').innerHTML = `<div class="welcome">
     <h1>Rimborsi trasferte</h1>
     <p class="muted">Trasferte, spese e rimborsi verso le tue società. I dati restano nel tuo OneDrive personale, una cartella per ogni pratica.</p>
@@ -968,6 +1073,172 @@ function showWelcome(msg) {
     fs = new LocalFS(); await loadAll();
     if (!pratiche().length) await loadDemo();
     renderApp();
+  });
+}
+
+/* =========================================================
+   PRIMO AVVIO GUIDATO (soprattutto per gli altri soci)
+   ========================================================= */
+function openWizard() {
+  const w = {i: 0, cfg: clone(S.cfg), imported: null, key: dev.apiKey || '', remember: true, ors: S.cfg.orsKey || '', veh: {nome: '', targa: '', alim: 'benzina', tariffa: ''}, casa: '', casaGeo: null};
+  if (w.cfg.veicoli[0]) Object.assign(w.veh, {nome: w.cfg.veicoli[0].nome, targa: w.cfg.veicoli[0].targa || '', alim: w.cfg.veicoli[0].alim});
+  const steps = ['Benvenuto', 'Impostazioni Delos', 'Chi sei', 'Chiave AI', 'Chiave km', 'La tua auto', 'Casa', 'Fine'];
+  const m = openModal('', {cls: 'wide', onClose: () => confirm('Interrompere la configurazione? La riprendi alla prossima apertura.')});
+  const res = (id, ok, txt) => { const r = $('#' + id, m.sheet); r.textContent = txt; r.style.color = ok ? 'var(--ok)' : 'var(--bad)'; };
+  const spin = id => { $('#' + id, m.sheet).innerHTML = '<span class="spin" style="width:12px;height:12px;vertical-align:-2px"></span>'; };
+  const consiglieri = () => (w.cfg.societa.find(isDelosSoc)?.consiglieri || []).filter(n => !sameName(n, w.imported?.esportatoDa));
+  const body = () => {
+    const anno = yearOf();
+    switch (w.i) {
+      case 0: return `<p>Ciao! Questa app registra le tue trasferte e spese per Delos, calcola i rimborsi km con le tabelle ACI, legge le ricevute con l'AI e prepara la nota spese in PDF da consegnare a fine mese.</p>
+        <p class="small muted">L'archivio è nel tuo OneDrive, cartella <code>/${esc(dev.root || SOCI_ROOT)}</code>: una cartella per ogni pratica, con ricevute e riepilogo leggibile anche senza l'app.</p>
+        <p>Ti servono 5 minuti e:</p><ul class="small" style="line-height:1.7"><li>il file <b>impostazioni Delos</b> che ti ha mandato Saverio (.json);</li><li>una carta di credito per attivare la chiave AI (costa pochi euro al mese);</li><li>modello della tua auto e indirizzo di casa.</li></ul>`;
+      case 1: return `<p>Carica il file <b>Delos - impostazioni soci.json</b> ricevuto: contiene i dati della società, i consiglieri, i deal e le tariffe di riferimento.</p>
+        <label class="drop" id="wzDrop">${ICON.doc} Scegli il file .json<input type="file" accept=".json,application/json" hidden id="wzFile"></label>
+        ${w.imported ? `<div class="banner info" style="margin-top:10px">✓ ${esc(w.cfg.societa.map(x => x.nome).join(', '))} · ${consiglieri().length + (w.imported.esportatoDa ? 1 : 0)} consiglieri · ${w.cfg.deal.length} deal · esportato da ${esc(w.imported.esportatoDa || '?')} il ${fmtD(w.imported.data)}</div>` : ''}
+        <p class="small" id="wzImpRes"></p>`;
+      case 2: return `<p>Chi sei? Le note spese risulteranno <b>compilate da te</b> e approvate da uno degli altri consiglieri.</p>
+        <div class="imp-opts">${consiglieri().map(n => `<label class="imp-opt ${sameName(w.cfg.richiedente, n) ? 'on' : ''}"><input type="radio" name="wzMe" value="${esc(n)}" ${sameName(w.cfg.richiedente, n) ? 'checked' : ''}><b>${esc(n)}</b><span>Approvatori: ${esc(consiglieri().filter(x => x !== n).concat(w.imported?.esportatoDa || []).join(', '))}</span></label>`).join('') || '<div class="banner info">Carica prima il file di impostazioni (passo precedente).</div>'}</div>`;
+      case 3: return `<p>La chiave AI permette all'app di leggere ricevute e fatture. Si crea così:</p>
+        <ol class="small" style="padding-left:18px;line-height:1.7"><li>Apri <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a> e registrati (anche con Google).</li>
+        <li>Vai in <b>Billing</b> e aggiungi un credito (bastano 10 €; consumo tipico: pochi euro al mese).</li>
+        <li>Vai in <b>API Keys → Create Key</b>, dai un nome (es. "Rimborsi"), copia la chiave che inizia con <code>sk-ant-</code>.</li>
+        <li>Incollala qui sotto e premi <b>Verifica</b>.</li></ol>
+        <div class="fgrid"><label class="fld s8"><span>Chiave API Anthropic</span><input id="wzKey" type="password" value="${esc(w.key)}" placeholder="sk-ant-…" autocomplete="off"></label><div class="fld s4" style="justify-content:flex-end"><button class="btn" id="wzKeyTest">Verifica</button></div></div>
+        <label class="check" style="margin-top:8px"><input type="checkbox" id="wzRem" ${w.remember ? 'checked' : ''}> Ricorda la chiave nel mio OneDrive (così il telefono la trova da solo)</label>
+        <p class="small" id="wzKeyRes"></p><p class="small muted">Puoi saltare: l'app funziona anche senza AI, inserendo le spese a mano.</p>`;
+      case 4: return `<p>La chiave OpenRouteService serve a calcolare i km stradali tra le tappe. È gratuita:</p>
+        <ol class="small" style="padding-left:18px;line-height:1.7"><li>Apri <a href="https://account.heigit.org" target="_blank" rel="noopener">account.heigit.org</a> e crea un account gratuito.</li>
+        <li>Nella dashboard crea un <b>token</b> (piano gratuito "Standard") e copialo.</li><li>Incollalo qui sotto e premi <b>Verifica</b>.</li></ol>
+        <div class="fgrid"><label class="fld s8"><span>Chiave OpenRouteService</span><input id="wzOrs" value="${esc(w.ors)}" placeholder="incolla qui la chiave" autocomplete="off"></label><div class="fld s4" style="justify-content:flex-end"><button class="btn" id="wzOrsTest">Verifica</button></div></div>
+        <p class="small" id="wzOrsRes"></p><p class="small muted">Puoi saltare: i km si possono scrivere a mano.</p>`;
+      case 5: return `<p>La tua auto, per il rimborso km a tariffa ACI.</p>
+        <div class="fgrid"><label class="fld s6"><span>Modello (come nelle tabelle ACI)</span><input id="wzVn" value="${esc(w.veh.nome)}" placeholder="es. Audi Q5 2.0 TDI 204CV"></label>
+        <label class="fld s3 half"><span>Targa</span><input id="wzVt" value="${esc(w.veh.targa)}"></label>
+        <label class="fld s3 half"><span>Alimentazione</span><select id="wzVa">${Object.entries(ALIM).map(([k, l]) => `<option value="${k}" ${w.veh.alim === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="fld s4"><span>Tariffa ACI ${anno} €/km</span><input id="wzVr" inputmode="decimal" value="${esc(w.veh.tariffa)}" placeholder="es. 0,8512"></label>
+        <div class="fld s8" style="justify-content:flex-end">${w.key ? `<span><button class="btn sm" id="wzVfind">${ICON.spark} Cerca la tariffa con l'AI</button></span>` : ''}</div></div>
+        <p class="small" id="wzVres"></p>
+        <p class="small muted">Usa la colonna <b>15.000 km</b> delle tabelle ACI pubblicate in Gazzetta Ufficiale, la stessa del riferimento deducibile. Si potrà correggere in Impostazioni → Veicoli.</p>`;
+      case 6: return `<p>L'indirizzo di casa è il punto di partenza tipico dei rimborsi km.</p>
+        <div class="fgrid"><label class="fld s9"><span>Indirizzo di casa</span><input id="wzCasa" value="${esc(w.casa)}" placeholder="via, numero, CAP, comune"></label><div class="fld s3" style="justify-content:flex-end">${w.ors ? `<button class="btn" id="wzCasaFind">Trova</button>` : ''}</div></div>
+        <p class="small" id="wzCasaRes">${w.casaGeo ? '✓ ' + esc(w.casaGeo.label) : ''}</p>`;
+      case 7: return `<p><b>Tutto pronto.</b> Tre consigli:</p>
+        <ul style="line-height:1.7"><li><b>Telefono:</b> apri lo stesso link sul telefono ed entra con lo stesso account Microsoft. Con "Caricamento multiplo → Scatta in serie" fotografi le ricevute una dopo l'altra.</li>
+        <li><b>Ogni pratica Delos</b> va approvata da un altro consigliere: indicalo nel campo <i>Approvata da</i>, altrimenti non si può inviare.</li>
+        <li><b>A fine mese:</b> Esporta → Nuovo invio. L'app genera la nota spese in PDF e ti chiede dove salvarla: mettila nella cartella condivisa delle note spese.</li></ul>
+        <p class="small muted">Puoi cambiare tutto in seguito da Impostazioni.</p>`;
+    }
+  };
+  const valid = () => {
+    if (w.i === 1 && !w.imported) return toast('Carica il file di impostazioni ricevuto da Saverio.', true), false;
+    if (w.i === 2 && !w.cfg.richiedente) return toast('Scegli chi sei.', true), false;
+    return true;
+  };
+  const collect = () => {
+    if (w.i === 3) { w.key = $('#wzKey', m.sheet).value.trim(); w.remember = $('#wzRem', m.sheet).checked; }
+    if (w.i === 4) w.ors = $('#wzOrs', m.sheet).value.trim();
+    if (w.i === 5) Object.assign(w.veh, {nome: $('#wzVn', m.sheet).value.trim(), targa: $('#wzVt', m.sheet).value.trim(), alim: $('#wzVa', m.sheet).value, tariffa: $('#wzVr', m.sheet).value.trim()});
+    if (w.i === 6) { const v = $('#wzCasa', m.sheet).value.trim(); if (v !== w.casa) w.casaGeo = null; w.casa = v; }
+  };
+  const finish = () => guard(async () => {
+    busy('Salvo la configurazione…');
+    const c = w.cfg, anno = yearOf();
+    c.orsKey = w.ors; if (w.key && w.remember) c.apiKey = w.key; else delete c.apiKey;
+    dev.apiKey = w.key; saveDev();
+    if (w.veh.nome) {
+      const v0 = c.veicoli[0] || {id: uid(), tariffe: []}; Object.assign(v0, {nome: w.veh.nome, targa: w.veh.targa, alim: w.veh.alim});
+      const t = parseNum(w.veh.tariffa); if (t != null) { v0.tariffe = (v0.tariffe || []).filter(x => +x.anno !== anno); v0.tariffe.push({anno, euroKm: t, fonte: 'ACI GU ' + anno + ' colonna 15.000 km'}); }
+      c.veicoli = [v0, ...c.veicoli.slice(1)];
+    }
+    if (w.casa) { const l = c.luoghi.find(x => /^casa$/i.test(x.nome)) || (c.luoghi.unshift({id: uid(), nome: 'Casa'}), c.luoghi[0]); Object.assign(l, {indirizzo: w.casa, lat: w.casaGeo?.lat ?? null, lon: w.casaGeo?.lon ?? null, trovato: w.casaGeo?.label || ''}); }
+    c.setupDone = true;
+    await saveConfig(c); busy(null); m.close(true); refreshMain(); toast('Configurazione completata');
+  });
+  const draw = () => {
+    m.sheet.innerHTML = `<div class="sheet-head"><div><div class="eyebrow">Primo avvio · passo ${w.i + 1} di ${steps.length}</div><h2>${steps[w.i]}</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+      <div class="wz-prog">${steps.map((x, k) => `<i class="${k <= w.i ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="sheet-body">${body()}</div>
+      <div class="sheet-foot">${w.i ? '<button class="btn" id="wzBack">Indietro</button>' : ''}<span class="spacer"></span>${[3, 4, 5, 6].includes(w.i) ? '<button class="btn" id="wzSkip">Salta</button>' : ''}<button class="btn primary" id="wzNext">${w.i === steps.length - 1 ? 'Inizia' : 'Avanti'}</button></div>`;
+    const go = d => { collect(); if (d > 0 && !valid()) return; if (w.i === steps.length - 1 && d > 0) return finish(); w.i += d; draw(); };
+    $('#wzNext', m.sheet).onclick = () => go(1);
+    const bk = $('#wzBack', m.sheet); if (bk) bk.onclick = () => go(-1);
+    const sk = $('#wzSkip', m.sheet); if (sk) sk.onclick = () => { collect(); w.i++; draw(); };
+    const f = $('#wzFile', m.sheet); if (f) f.onchange = async () => {
+      try {
+        const j = JSON.parse(await f.files[0].text());
+        if (j.tipo !== 'rimborsi-impostazioni-soci' || !j.config?.societa?.length) throw new Error('Non è un file di impostazioni dell\'app Rimborsi.');
+        const imp = normCfg(Object.assign({}, j.config, {veicoli: w.cfg.veicoli, luoghi: w.cfg.luoghi}));
+        Object.assign(w.cfg, {societa: imp.societa, deal: imp.deal, fiscale: imp.fiscale, parametri: imp.parametri});
+        w.imported = {esportatoDa: j.esportatoDa || '', data: (j.data || '').slice(0, 10)};
+        if (sameName(w.cfg.richiedente, w.imported.esportatoDa)) w.cfg.richiedente = '';
+        draw();
+      } catch (e) { res('wzImpRes', false, errMsg(e)); }
+    };
+    $$('input[name="wzMe"]', m.sheet).forEach(r => r.onchange = () => { w.cfg.richiedente = r.value; draw(); });
+    const kt = $('#wzKeyTest', m.sheet); if (kt) kt.onclick = async () => {
+      collect(); const old = dev.apiKey; dev.apiKey = w.key; spin('wzKeyRes');
+      try { const j = await claude([{type: 'text', text: 'Rispondi con {"ok":true}'}], 'Rispondi solo con JSON.', 20); res('wzKeyRes', !!j.ok, j.ok ? '✓ La chiave funziona' : 'Risposta inattesa'); }
+      catch (e) { res('wzKeyRes', false, errMsg(e)); dev.apiKey = old; }
+    };
+    const ot = $('#wzOrsTest', m.sheet); if (ot) ot.onclick = async () => {
+      collect(); const old = S.cfg.orsKey; S.cfg.orsKey = w.ors; spin('wzOrsRes');
+      try { const a = (await orsGeocode('Piazza del Duomo, 20122 Milano, Italia'))[0], b = (await orsGeocode('Piazza Venezia, 00187 Roma, Italia'))[0]; if (!a || !b) throw new Error('indirizzi non trovati'); const k = await orsRoute([a, b]); res('wzOrsRes', true, `✓ Funziona: Milano → Roma ${fmtK(k.totale)} km`); }
+      catch (e) { res('wzOrsRes', false, errMsg(e)); } finally { S.cfg.orsKey = old; }
+    };
+    const vf = $('#wzVfind', m.sheet); if (vf) vf.onclick = async () => {
+      collect(); if (!w.veh.nome) return toast('Scrivi prima il modello.', true); const old = dev.apiKey; dev.apiKey = w.key; spin('wzVres');
+      try {
+        const j = await claude([{type: 'text', text: `Trova nelle tabelle nazionali ACI ${yearOf()} dei costi chilometrici (Gazzetta Ufficiale, colonna 15.000 km) il costo chilometrico del modello: "${w.veh.nome}" (alimentazione: ${ALIM[w.veh.alim]}). Se il modello esatto non c'è, indica la versione più vicina. Rispondi solo con JSON: {"modello":"nome come in tabella","costoKm":numero,"fonte":"breve"}`}], 'Sei un assistente fiscale italiano. Rispondi solo con JSON valido.', 1500, {web: true});
+        if (!(+j.costoKm > 0)) throw new Error('Tariffa non trovata: inseriscila a mano.');
+        w.veh.tariffa = String(j.costoKm).replace('.', ','); draw(); res('wzVres', true, `Trovato: ${j.modello} · ${fmtT(+j.costoKm)} €/km (${j.fonte || 'ACI'}). Controlla e correggi se serve.`);
+      } catch (e) { res('wzVres', false, errMsg(e)); } finally { dev.apiKey = old; }
+    };
+    const cf = $('#wzCasaFind', m.sheet); if (cf) cf.onclick = async () => {
+      collect(); const old = S.cfg.orsKey; S.cfg.orsKey = w.ors; spin('wzCasaRes');
+      try { const g = await findPlace(w.casa); w.casaGeo = g; res('wzCasaRes', true, '✓ ' + g.label); } catch (e) { res('wzCasaRes', false, errMsg(e)); } finally { S.cfg.orsKey = old; }
+    };
+  };
+  draw();
+}
+/* file di impostazioni da dare agli altri soci (senza dati personali né chiavi) + link d'accesso */
+function exportSoci() {
+  const so = S.cfg.societa.filter(isDelosSoc).map(x => Object.assign(clone(x), {cartellaCondivisa: ''}));
+  if (!so.length) return toast('Nessuna società Delos in configurazione.', true);
+  const ids = new Set(so.map(x => x.id));
+  const out = {tipo: 'rimborsi-impostazioni-soci', versione: APP_VERSION, esportatoDa: S.cfg.richiedente, data: new Date().toISOString(),
+    config: {schema: S.cfg.schema, societa: so, deal: S.cfg.deal.filter(d => !d.societaId || ids.has(d.societaId)), fiscale: clone(S.cfg.fiscale), parametri: clone(S.cfg.parametri)}};
+  download(new Blob([JSON.stringify(out, null, 2)], {type: 'application/json'}), 'Delos - impostazioni soci.json');
+  const link = `${location.origin}${location.pathname}?cid=${encodeURIComponent(dev.clientId || '')}&soci=1`;
+  const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">Soci</div><h2>Impostazioni per i soci</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+    <div class="sheet-body"><p>Ho scaricato <b>Delos - impostazioni soci.json</b>: dati Delos con QR, consiglieri, ${out.config.deal.length} deal e tariffe di deducibilità. Non contiene le tue auto, la tua casa, le chiavi né le pratiche.</p>
+    <p>Manda a ciascun socio questo file, la guida e il link qui sotto: aprendolo entrano con il proprio account Microsoft e parte la configurazione guidata.</p>
+    <label class="fld"><span>Link per i soci</span><input readonly value="${esc(link)}" id="xsLink"></label>
+    ${dev.clientId ? '' : '<p class="small" style="color:var(--bad)">Manca l\'Application (client) ID: il link funziona solo con OneDrive collegato.</p>'}</div>
+    <div class="sheet-foot"><span class="spacer"></span><button class="btn" data-act="close">Chiudi</button><button class="btn primary" id="xsCopy">Copia link</button></div>`);
+  $('#xsCopy', m.sheet).onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copiato'); } catch { $('#xsLink', m.sheet).select(); } };
+}
+
+/* ---------------- scelta di una cartella OneDrive qualsiasi (restituisce il percorso o null) ---------------- */
+function browseFolder(title, start = '') {
+  return new Promise(res => {
+    let path = start, done = false;
+    const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">OneDrive</div><h2>${esc(title)}</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+      <div class="sheet-body"><div class="crumbs" id="bCrumbs"></div><div class="folderlist" id="bList"></div>
+      <div style="display:flex;gap:8px;margin-top:10px"><input id="bNew" placeholder="Nuova cartella qui…" style="flex:1;border:1px solid var(--line-2);border-radius:8px;padding:7px 9px;background:var(--surface)"><button class="btn" id="bCreate">Crea</button></div></div>
+      <div class="sheet-foot"><span class="small muted" id="bCur"></span><span class="spacer"></span><button class="btn primary" id="bUse">Usa questa cartella</button></div>`, {onClose: () => { if (!done) res(null); }});
+    const draw = async () => {
+      const segs = path ? path.split('/') : [];
+      $('#bCrumbs', m.sheet).innerHTML = `<button data-p="">OneDrive</button>` + segs.map((x, i) => ` / <button data-p="${esc(segs.slice(0, i + 1).join('/'))}">${esc(x)}</button>`).join('');
+      $('#bCur', m.sheet).textContent = 'Selezionata: /' + path; $('#bUse', m.sheet).disabled = !path;
+      const list = $('#bList', m.sheet); list.innerHTML = '<div class="empty"><span class="spin"></span></div>';
+      try { const fl = await odListFolders(path); list.innerHTML = fl.length ? fl.map(n => `<button data-p="${esc((path ? path + '/' : '') + n)}">${ICON.folder}${esc(n)}</button>`).join('') : '<div class="empty small">Nessuna sottocartella</div>'; }
+      catch (e) { list.innerHTML = `<div class="empty small">${esc(errMsg(e))}</div>`; }
+    };
+    m.sheet.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { path = b.dataset.p; draw(); } });
+    $('#bCreate', m.sheet).onclick = () => guard(async () => { const n = safeName($('#bNew', m.sheet).value); if (!n) return; await odCreateFolder(path, n); path = (path ? path + '/' : '') + n; $('#bNew', m.sheet).value = ''; draw(); });
+    $('#bUse', m.sheet).onclick = () => { done = true; m.close(true); res(path); };
+    draw();
   });
 }
 
@@ -1020,12 +1291,13 @@ function renderApp() {
 function socStats() {
   const st = {};
   for (const s of S.cfg.societa) st[s.id] = {mat: 0, grp: {T: 0, S: 0, R: 0}, inviato: 0, bozze: 0, nBozze: 0, incassato: 0,
-    imp: {I: 0, S: 0}, primo: '', daRimb: 0, azBozze: 0};
+    imp: {I: 0, S: 0}, primo: '', daRimb: 0, azBozze: 0, ires: 0, iresImp: {I: 0, S: 0}};
   for (const p of pratiche()) {
     const x = st[p.societaId]; if (!x) continue; const t = totals(p);
     x.mat = r2(x.mat + t.tot); for (const g in t.grp) x.grp[g] = r2(x.grp[g] + t.grp[g]);
     if (isDelos(p.societaId)) {
       x.imp.I = r2(x.imp.I + t.imp.I); x.imp.S = r2(x.imp.S + t.imp.S);
+      x.ires = r2(x.ires + t.ires); x.iresImp.I = r2(x.iresImp.I + t.iresImp.I); x.iresImp.S = r2(x.iresImp.S + t.iresImp.S);
       for (const sp of p.spese || []) { const m = (sp.data || p.data || '').slice(0, 7); if (m && (!x.primo || m < x.primo)) x.primo = m; }
     }
     if (p.stato === 'inviata') { x.inviato = r2(x.inviato + t.tot); x.daRimb = r2(x.daRimb + t.rimb); } else { x.bozze = r2(x.bozze + t.tot); x.azBozze = r2(x.azBozze + t.az); x.nBozze++; }
@@ -1060,6 +1332,7 @@ function renderKPIs() {
       <div class="kpi-head"><span class="kpi-name">${esc(s.nome)}</span><span style="display:flex;gap:6px">${s.fPiva || s.fSdi || s.qr ? `<button class="btn sm" data-act="fatt" data-soc="${esc(s.id)}">Dati fattura</button>` : ''}<button class="btn sm" data-act="add-pag" data-soc="${esc(s.id)}">+ Incasso</button></span></div>
       <div class="kpi-big">${fmtE(x.mat)} €<small>maturato</small></div>
       ${isDelos(s.id) ? splitBar(x.imp) : ''}
+      ${isDelos(s.id) && x.ires ? `<div class="kpi-ires" title="Su ogni rimborso km oltre il limite dei 17 CV fiscali Delos versa l'IRES sulla quota non deducibile. Non riduce il rimborso: è un addebito sulle quote.">+ IRES su km non deducibili <b>${fmtE(x.ires)} €</b> · versata da Delos, a carico ${x.iresImp.S ? `quote (ind. ${fmtE(x.iresImp.I)} · coll. ${fmtE(x.iresImp.S)})` : 'della quota individuale'}</div>` : ''}
       ${natKPI(x)}
       ${isDelos(s.id) ? mediaKPI(x) : ''}
       <div class="kpi-row">
@@ -1081,20 +1354,21 @@ function renderFilters() {
     <select data-flt="mese"><option value="">Tutti i mesi</option>${mesi.map((m, i) => `<option value="${i + 1}" ${f.mese == i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
     <select data-flt="soc"><option value="">Tutte le società</option>${S.cfg.societa.map(s => `<option value="${esc(s.id)}" ${f.soc === s.id ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select>
     <select data-flt="stato"><option value="">Tutti gli stati</option><option value="bozza" ${f.stato === 'bozza' ? 'selected' : ''}>Bozza</option><option value="inviata" ${f.stato === 'inviata' ? 'selected' : ''}>Inviata</option></select>
-    <input type="search" data-flt="q" placeholder="Cerca luogo, motivo, controparte…" value="${esc(f.q)}">`;
+    <input type="search" data-flt="q" placeholder="Cerca luogo, motivo, controparte…" value="${esc(f.q)}">
+    ${tagBar(f.tags)}`;
 }
 function filtered() {
   const f = S.f, q = f.q.trim().toLowerCase();
   return pratiche().filter(p =>
     (!f.anno || yearOf(p.data) == f.anno) && (!f.mese || +p.data.slice(5, 7) == f.mese) &&
-    (!f.soc || p.societaId === f.soc) && (!f.stato || p.stato === f.stato) &&
+    (!f.soc || p.societaId === f.soc) && (!f.stato || p.stato === f.stato) && tagMatch(p, f.tags) &&
     (!q || [p.id, p.luogo, p.motivo, p.controparte, dealName(p), ...(p.spese || []).map(s => s.descrizione)].join(' ').toLowerCase().includes(q))
   ).sort((a, b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id));
 }
 function renderTable() {
   const list = filtered(), all = pratiche();
   if (!all.length) { $('#grid').innerHTML = `<tbody><tr><td class="empty">Nessuna pratica ancora. Crea la prima con <b>Nuova pratica</b>.</td></tr></tbody>`; return; }
-  const sum = {km: 0, telepass: 0, parcheggio: 0, vitto: 0, alloggio: 0, altro: 0, tot: 0, kmN: 0};
+  const sum = {km: 0, pedpar: 0, trasp: 0, vitto: 0, alloggio: 0, altro: 0, tot: 0, kmN: 0};
   const rows = list.map(p => {
     const t = totals(p), soc = socById(p.societaId), ck = checks(p, all);
     for (const k in t.cols) sum[k] = r2(sum[k] + t.cols[k]); sum.tot = r2(sum.tot + t.tot); sum.kmN += t.kmTot;
@@ -1108,7 +1382,7 @@ function renderTable() {
     return `<tr data-id="${esc(p.id)}">
       <td class="c-ic"><span class="typeic" title="${p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa singola'}">${p.tipo === 'trasferta' ? ICON.car : ICON.rec}</span></td>
       <td class="c-date">${date}</td>
-      <td class="c-title"><div class="t-title">${esc(p.luogo || '(senza titolo)')}${isMista(p) ? ' <span class="itag mista" title="Voci con imputazioni diverse">mista</span>' : ''}</div><div class="t-sub">${esc(sub)}</div></td>
+      <td class="c-title"><div class="t-title">${esc(p.luogo || '(senza titolo)')}</div><div class="t-sub">${esc(sub)}</div>${tagChips(p)}</td>
       <td class="c-soc-d">${chip}</td>
       ${COLS.map(([k]) => cell(k)).join('')}
       <td class="num c-tot"><b>${fmtE(t.tot)}</b></td>
@@ -1139,6 +1413,8 @@ document.addEventListener('click', e => {
     if (act === 'fatt') return openFattura(socById(a.dataset.soc));
     if (act === 'reload') return guard(async () => { busy('Aggiorno…'); await loadAll(); busy(null); refreshMain(); toast('Dati aggiornati'); });
   }
+  const tg = e.target.closest('#filters [data-tag]');
+  if (tg) { const k = tg.dataset.tag, a = S.f.tags; S.f.tags = a.includes(k) ? a.filter(x => x !== k) : a.concat(k); ls.set(FILT_KEY, S.f); renderFilters(); renderTable(); return; }
   const tr = e.target.closest('#grid tbody tr[data-id]');
   if (tr) openPratica(tr.dataset.id);
 });
@@ -1699,7 +1975,7 @@ function newSpesa(d, cat) {
   return {id: uid(), data: d.data, categoria: d.tipo === 'trasferta' ? 'vitto' : 'conferenza', gruppo: '', importo: 0, pagamento: 'carta',
     descrizione: '', fatturaIntestataA: 'scontrino', imponibile: null, iva: null, ospiti: '', motivoRappr: '', ricevute: []};
 }
-function openNew() {
+function openNew(pasted = []) {
   let mode = dev.apiKey ? 'ai' : 'trasferta'; const files = [];
   const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">Nuova pratica</div><h2>Come vuoi compilarla?</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
     <div class="sheet-body">
@@ -1717,7 +1993,7 @@ function openNew() {
     if (mode !== 'ai') { box.innerHTML = ''; $('#nGo', m.sheet).textContent = 'Continua'; return; }
     $('#nGo', m.sheet).textContent = 'Compila con AI';
     if (!dev.apiKey) { box.innerHTML = `<div class="banner info">Per la compilazione automatica serve la chiave API Anthropic: inseriscila in <b>Impostazioni → Generale</b>.</div>`; return; }
-    box.innerHTML = `<label class="drop" id="nDrop">${ICON.doc} Trascina qui ricevute, fatture, estratto Telepass (foto o PDF) oppure <u>sfoglia</u>
+    box.innerHTML = `<label class="drop" id="nDrop">${ICON.doc} Trascina qui ricevute, fatture, estratto Telepass (foto o PDF), <u>sfoglia</u> oppure incolla con Ctrl+V
         <input type="file" multiple accept="image/*,application/pdf" hidden id="nFiles"></label>
       <div class="files" id="nList">${files.map((f, i) => `<span class="doclink">${ICON.doc}${esc(f.orig)}<button class="icon-btn" style="width:20px;height:20px" data-rm="${i}">${ICON.x}</button></span>`).join('')}</div>
       <label class="fld s12" style="margin-top:12px"><span>Descrivi la pratica</span><textarea id="nText" rows="4" placeholder="Es. viaggio da casa a Roma e poi Firenze, A/R con la Cayenne, partenza il 5 novembre e ritorno il 6, pernottamento in albergo e cena. Incontro con Gobbi per il deal Gobbi, società Delos.">${esc(m.text || '')}</textarea></label>
@@ -1729,7 +2005,9 @@ function openNew() {
     drop.ondragleave = () => drop.classList.remove('over');
     drop.ondrop = e => { e.preventDefault(); add([...e.dataTransfer.files]); };
     $$('[data-rm]', m.sheet).forEach(b => b.onclick = e => { e.preventDefault(); files.splice(+b.dataset.rm, 1); m.text = $('#nText', m.sheet).value; draw(); });
+    m.onPaste = list => { mode = 'ai'; add(list.map(pasteName)); };
   };
+  m.onPaste = async list => { mode = 'ai'; for (const f of list) files.push(await prepFile(pasteName(f))); draw(); };
   m.sheet.addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) { if ($('#nText', m.sheet)) m.text = $('#nText', m.sheet).value; mode = b.dataset.mode; draw(); } });
   $('#nGo', m.sheet).onclick = async () => {
     if (mode !== 'ai') { m.close(true); return openEditor(newPratica(mode), {isNew: true}); }
@@ -1755,6 +2033,7 @@ function openNew() {
     } catch (e) { btn.disabled = false; btn.textContent = 'Compila con AI'; toast(errMsg(e), true); }
   };
   draw();
+  if (pasted.length) m.onPaste(pasted);
 }
 
 /* =========================================================
@@ -1775,6 +2054,8 @@ async function openPratica(id) {
 function openEditor(p, opts = {}) {
   const ed = {d: migratePratica(clone(p)), pending: new Map(opts.pending || []), removed: new Set(), etag: opts.etag || null, isNew: !!opts.isNew, dirty: !!opts.dirty, editing: null};
   ed.m = openModal('', {cls: 'wide', onClose: () => !ed.dirty || confirm('Chiudere senza salvare le modifiche?')});
+  ed.m.ed = ed;
+  ed.m.sheet.addEventListener('pointerdown', e => { ed.pasteZone = e.target.closest('[data-pastezone]')?.dataset.pastezone || ''; });
   ed.m.sheet.addEventListener('input', e => edInput(ed, e));
   ed.m.sheet.addEventListener('change', e => edChange(ed, e));
   ed.m.sheet.addEventListener('click', e => edClick(ed, e));
@@ -1821,15 +2102,18 @@ function drawEditor(ed) {
           <label class="fld s4 half"><span>Controparte (facoltativa)</span>${I('controparte')}</label>
           <label class="fld s4 half"><span>Deal / progetto</span>${dealSel}</label>
           ${tr ? `<label class="check fld s4"><input type="checkbox" data-f="estero" ${d.estero ? 'checked' : ''} ${dis}> Trasferta all'estero</label>` : '<span class="fld s4"></span>'}
+          ${isDelos(d.societaId) ? `<div class="fld s4 half"><span>Compilata da</span><div class="ro-val">${esc(d.compilataDa || S.cfg.richiedente)}</div></div>
+          <label class="fld s4 half"><span>Approvata da</span><select data-f="approvataDa" class="${!(d.approvataDa || '').trim() && !R ? 'missing' : ''}" ${dis}><option value="">— non ancora —</option>${[...new Set(approvatori(d.societaId).concat(d.approvataDa ? [d.approvataDa] : []))].map(n => `<option ${sameName(d.approvataDa, n) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+          <div class="fld s4 small muted" style="justify-content:flex-end;padding-bottom:6px">Senza approvatore la pratica non si può inviare.</div>` : ''}
           <label class="fld s12"><span>Note</span>${I('note')}</label>
         </div>
       </section>
       <section class="card" data-drop="spese">
-        <div class="sec-head"><h3>Spese</h3>${!R ? `<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="add-km">${ICON.car} + Km auto propria</button><button class="btn sm" data-act="add-spesa">+ Spesa</button><button class="btn sm" data-act="multi">${ICON.doc} Caricamento multiplo</button>${isDelos(d.societaId) && (d.spese || []).length ? `<button class="btn sm" data-act="imput-all">Imputazione per tutte le voci</button>` : ''}</span>` : ''}</div>
+        <div class="sec-head"><h3>Spese</h3>${!R ? `<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="add-km">${ICON.car} + Km auto propria</button><button class="btn sm" data-act="add-spesa">+ Spesa</button><button class="btn sm" data-act="multi">${ICON.doc} Caricamento multiplo</button>${isDelos(d.societaId) && (d.spese || []).length ? `<button class="btn sm" data-act="imput-all">Imputazione per tutte le voci</button>` : ''}${isMista(d) && !ed.isNew ? `<button class="btn sm" data-act="dividi" title="Sposta le voci collettive in una nuova pratica collegata">Dividi pratica</button>` : ''}</span>` : ''}</div>
         <div data-slot="spese"></div>
       </section>
-      <section class="card">
-        <div class="sec-head"><h3>Altri documenti</h3>${!R ? `<label class="btn sm">+ Carica<input type="file" multiple hidden data-act="up-allegato"></label>` : ''}</div>
+      <section class="card" data-pastezone="allegati">
+        <div class="sec-head"><h3>Altri documenti</h3>${!R ? `<span style="display:flex;gap:6px"><button class="btn sm" data-act="paste-allegato" title="Incolla un'immagine copiata (anche Ctrl+V dopo aver cliccato qui)">Incolla</button><label class="btn sm">+ Carica<input type="file" multiple hidden data-act="up-allegato"></label></span>` : ''}</div>
         <div class="files">${(d.allegati || []).map(n => `<span class="doclink" data-view="${esc(n)}" title="${esc(n)}">${ICON.doc}<span class="dn">${esc(n)}</span>${!R ? `<button class="icon-btn" style="width:20px;height:20px" title="Rimuovi" data-rm-all="${esc(n)}">${ICON.x}</button>` : ''}</span>`).join('') || '<span class="small muted">Nessuno (es. agenda, conferma di prenotazione, invito)</span>'}</div>
       </section>
     </div>
@@ -1846,7 +2130,7 @@ function drawEditor(ed) {
 function refreshSlots(ed) {
   const d = ed.d, t = totals(d), sl = n => $(`[data-slot="${n}"]`, ed.m.sheet);
   sl('tot').textContent = fmtE(t.tot) + ' €';
-  sl('split').innerHTML = (t.az ? `<div class="head-az">di cui carta aziendale ${fmtE(t.az)} · da rimborsare <b>${fmtE(t.rimb)}</b></div>` : '') + (isDelos(d.societaId) && t.imp.S ? splitBar(t.imp, 'compact') : '');
+  sl('split').innerHTML = (t.az ? `<div class="head-az">di cui carta aziendale ${fmtE(t.az)} · da rimborsare <b>${fmtE(t.rimb)}</b></div>` : '') + (t.ires ? `<div class="head-az" title="Delos la versa in più all'Erario, a carico della quota del socio">+ IRES su km non deducibili ${fmtE(t.ires)}</div>` : '') + (isDelos(d.societaId) && t.imp.S ? splitBar(t.imp, 'compact') : '');
   sl('avvisi').innerHTML = checks(d).map(c => `<li class="${c.lvl}" title="${LVL_NOTE[c.lvl]}">${ICON.warn}<span>${c.lvl === 'err' ? '<b>Blocca l\'invio:</b> ' : ''}${esc(c.m)}</span></li>`).join('');
   const ki = sl('kmimp'); if (ki && ed.editing?.s.categoria === 'km') ki.innerHTML = kmImpText(ed.editing.s, d);
 }
@@ -1855,7 +2139,13 @@ function kmImpText(s, d) {
   if (!s.veicoloId) return 'Scegli il veicolo.';
   if (k.tariffa == null) return `<span style="color:var(--bad)">Tariffa ACI ${k.anno} mancante per ${esc(vehById(s.veicoloId)?.nome || 'il veicolo')} (Impostazioni → Veicoli)</span>`;
   const src = {mappa: 'km calcolati sulla mappa', stima: 'km stimati, da verificare', manuale: 'km inseriti a mano'}[s.kmFonte] || '';
-  return `${fmtK(s.km)} km × ${fmtT(k.tariffa)} €/km = <b>${fmtE(k.importo)} €</b>${src ? ' · ' + src : ''}`;
+  return `${fmtK(s.km)} km × ${fmtT(k.tariffa)} €/km${k.provv ? ` <span class="provv">(tariffa ${k.annoT} provvisoria)</span>` : ''} = <b>${fmtE(k.importo)} €</b>${src ? ' · ' + src : ''}${iresNote(s, d, true)}`;
+}
+function iresNote(s, d, long = false) {
+  const x = kmIres(s, d); if (!x.ires && !x.missing) return '';
+  if (x.missing) return long ? `<div class="ires-note">IRES su quota non deducibile non calcolata: manca la tariffa deducibile ${x.anno}.</div>` : '';
+  return long ? `<div class="ires-note">+ IRES ${fmtE(x.ires)} € a carico della quota (versata da Delos) · quota non deducibile ${fmtT(x.nonDedKm)} €/km × ${fmtK(+s.km)} km = ${fmtE(x.nonDed)} €${x.provv ? ` · tariffa deducibile ${x.annoD} provvisoria` : ''}</div>`
+    : `<span class="s-ires" title="IRES su quota km non deducibile: Delos la versa in più, a carico della quota del socio">+ IRES ${fmtE(x.ires)}</span>`;
 }
 function itagHtml(s, d) {
   const az = isAz(s) ? `<span class="itag az" title="Pagata con carta aziendale: non a rimborso">carta aziendale</span>` : '';
@@ -1884,9 +2174,9 @@ function spesaRow(ed, s, i) {
     return `<div class="srow">
       <div class="s-date">${fmtD(s.data)}</div>
       <div class="s-main"><b>Rimborso km</b><span class="gtag g-T">Trasferta</span>${itagHtml(s, ed.d)}<div class="s-sub">${esc(kmPercorso(s) || 'percorso da indicare')}</div>
-        <div class="s-sub">${fmtK(s.km)} km${src ? ' (' + src + ')' : ''} · ${esc(v?.nome || 'veicolo da scegliere')} · ${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' + (s.tariffaCongelata != null ? ' (congelata)' : '') : '<span style="color:var(--bad)">tariffa mancante</span>'}</div></div>
+        <div class="s-sub">${fmtK(s.km)} km${src ? ' (' + src + ')' : ''} · ${esc(v?.nome || 'veicolo da scegliere')} · ${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' + (s.tariffaCongelata != null ? ' (congelata)' : k.provv ? ` <span class="provv">(${k.annoT} provvisoria)</span>` : '') : '<span style="color:var(--bad)">tariffa mancante</span>'}</div></div>
       <div class="s-doc">${!R && (s.kmFonte !== 'mappa' || !(+s.km > 0)) && S.cfg.orsKey ? `<button class="btn sm primary" data-calc-s="${i}">${ICON.pin} Calcola km</button>` : ''}</div>
-      <div class="s-amt num"><b>${fmtE(s.importo)}</b></div>
+      <div class="s-amt num"><b>${fmtE(s.importo)}</b>${iresNote(s, ed.d)}</div>
       <div class="s-act">${act}</div></div>`;
   }
   const c = catOf(s.categoria), g = gruppoOf(s);
@@ -1908,7 +2198,7 @@ function spesaForm(ed) {
       <div class="fld s12"><span>Ricevuta / fattura</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           ${(s.ricevute || []).map(n => `<span class="doclink" data-view="${esc(n)}" title="${esc(n)}">${ICON.doc}<span class="dn">${esc(n.startsWith('tmp-') ? 'nuovo documento' : n)}</span><button class="icon-btn" style="width:20px;height:20px" title="Rimuovi" data-rm-ric="${esc(n)}">${ICON.x}</button></span>`).join('')}
-          <label class="btn sm">${ICON.doc} Carica foto o PDF<input type="file" accept="image/*,application/pdf" hidden data-act="up-ricevuta"></label>
+          <label class="btn sm">${ICON.doc} Carica foto o PDF<input type="file" accept="image/*,application/pdf" hidden data-act="up-ricevuta"></label><button class="btn sm" data-act="paste-ricevuta" title="Incolla un'immagine copiata (o Ctrl+V)">Incolla</button>
           <span class="small muted" data-slot="aistat">${dev.apiKey ? 'Caricando un documento i campi si compilano con l\'AI.' : 'Imposta la chiave AI per la lettura automatica.'}</span>
         </div></div>
       <label class="fld s3 half"><span>Data</span>${I('data', 'date')}</label>
@@ -1944,7 +2234,7 @@ function kmForm(ed) {
     <div class="fgrid">
       <label class="fld s3 half"><span>Data</span><input data-sf="data" type="date" value="${esc(s.data || '')}"></label>
       <label class="fld s5"><span>Veicolo</span><select data-sf="veicoloId"><option value="">— scegli —</option>${S.cfg.veicoli.map(v => `<option value="${esc(v.id)}" ${s.veicoloId === v.id ? 'selected' : ''}>${esc(v.nome + (v.targa ? ' · ' + v.targa : ''))}</option>`).join('')}</select></label>
-      <div class="fld s4"><span>Tariffa ACI ${k.anno}</span><div style="padding-top:7px">${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' : '<span style="color:var(--bad)">mancante</span>'}</div></div>
+      <div class="fld s4"><span>Tariffa ACI ${k.anno}</span><div style="padding-top:7px">${k.tariffa != null ? fmtT(k.tariffa) + ' €/km' + (k.provv ? ` <span class="provv">(${k.annoT} provvisoria)</span>` : '') : '<span style="color:var(--bad)">mancante</span>'}</div></div>
       ${imputFields(ed, s)}
     </div>
     <div class="fld" style="margin-top:12px"><span>Percorso (in ordine)</span></div>
@@ -1986,6 +2276,7 @@ function edInput(ed, e) {
     if (f === 'luogo') $('.sheet-head h2', ed.m.sheet).textContent = ed.d.luogo || 'Nuova pratica';
     if (f === 'data') for (const s of ed.d.spese) if (s.categoria === 'km' && !s.data) s.data = ed.d.data;
     if (f === 'societaId') return drawEditor(ed);
+    if (f === 'approvataDa') t.classList.toggle('missing', !t.value);
     refreshSlots(ed);
   } else if (t.dataset.sf && ed.editing) {
     const f = t.dataset.sf, s = ed.editing.s; s[f] = readVal(t); ed.dirty = true;
@@ -2110,6 +2401,15 @@ async function edClick(ed, e) {
     ed.dirty = true; drawSpese(ed); return refreshSlots(ed);
   }
   const act = el.dataset.act;
+  if (act === 'paste-ricevuta' || act === 'paste-allegato') {
+    const files = await clipboardFiles(); if (!files.length) return toast('Negli appunti non c\'è un\'immagine: copia una foto o uno screenshot e riprova.', true);
+    return pasteInto(ed, files, act === 'paste-allegato' ? 'allegati' : 'ricevuta');
+  }
+  if (act === 'dividi') {
+    if (ed.editing || ed.dirty) return toast('Salva prima le modifiche, poi dividi la pratica.', true);
+    if (!confirm(`Dividere ${d.id}?\n\nLe voci collettive (Struttura) passano, con le loro ricevute, in una nuova pratica collegata "${d.luogo || ''} (collettive)". In ${d.id} restano le voci individuali.`)) return;
+    return guard(async () => { await dividiPratica(d.id); ed.m.close(true); }, 'Divisione non riuscita');
+  }
   if (act === 'imput-all') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); return imputAll(ed); }
   if (act === 'multi') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); return chooseMulti(ed); }
   if (act === 'add-spesa' || act === 'add-km') { if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.'); ed.pendingSnap = new Map(ed.pending); ed.editing = {idx: -1, s: newSpesa(d, act === 'add-km' ? 'km' : null)}; drawSpese(ed); return refreshSlots(ed); }
@@ -2156,6 +2456,58 @@ async function edClick(ed, e) {
     ed.m.close(true); return openEditor(n, {isNew: true, dirty: true});
   }
 }
+/* ---------------- incolla dagli appunti (Ctrl+V o pulsante Incolla) ---------------- */
+const pasteOk = f => /^image\/|application\/pdf/.test(f.type);
+async function clipboardFiles() {
+  try {
+    const out = [];
+    for (const it of await navigator.clipboard.read()) { const ty = it.types.find(t => /^image\//.test(t)); if (ty) { const b = await it.getType(ty); out.push(new File([b], `incollata ${new Date().toTimeString().slice(0, 8).replace(/:/g, '.')}.${ty.split('/')[1] === 'jpeg' ? 'jpg' : ty.split('/')[1]}`, {type: ty})); } }
+    return out;
+  } catch (e) { toast('Il browser non permette di leggere gli appunti: usa Ctrl+V.', true); return []; }
+}
+const pasteName = f => /^image\.\w+$/i.test(f.name) || !f.name ? new File([f], `incollata ${new Date().toTimeString().slice(0, 8).replace(/:/g, '.')}.${(f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`, {type: f.type}) : f;
+async function pasteInto(ed, files, where, typing = false) {
+  files = files.filter(pasteOk).map(pasteName); if (!files.length || ro(ed)) return;
+  if (where === 'allegati') { await edChange(ed, {target: {dataset: {act: 'up-allegato'}, files, value: ''}}); if (typing) toast(`${files.length === 1 ? 'Immagine aggiunta' : files.length + ' file aggiunti'} agli altri documenti`); return; }
+  if (where === 'ricevuta' && ed.editing && ed.editing.s.categoria !== 'km') { await edChange(ed, {target: {dataset: {act: 'up-ricevuta'}, files: files.slice(0, 1), value: ''}}); if (typing) toast('Immagine incollata come ricevuta della spesa aperta'); return; }
+  if (ed.editing) return toast('Conferma o annulla prima la spesa aperta.', true);
+  toast(files.length === 1 ? 'Immagine incollata: l\'AI la legge e crea una nuova voce' : `${files.length} file incollati: l'AI crea una voce per ciascuno`);
+  return multiUpload(ed, files);
+}
+document.addEventListener('paste', e => {
+  const files = [...(e.clipboardData?.files || [])].filter(pasteOk); if (!files.length) return;
+  const typing = !!e.target.closest?.('input,textarea'), top = modals[modals.length - 1];
+  if (top?.ed) { e.preventDefault(); const ed = top.ed; return pasteInto(ed, files, ed.pasteZone === 'allegati' ? 'allegati' : ed.editing ? 'ricevuta' : 'spese', typing); }
+  if (top?.onPaste) { e.preventDefault(); return top.onPaste(files); }
+  if (!modals.length && $('#kpis')) { e.preventDefault(); return openNew(files); }
+});
+
+/* sposta le voci collettive (Struttura) in una nuova pratica collegata, con le loro ricevute */
+async function dividiPratica(id) {
+  const p0 = S.idx.pratiche[id]; if (!p0) throw new Error('Pratica non trovata.');
+  busy('Divido la pratica…');
+  const r = await fs.readJSON(`pratiche/${p0.folder}/pratica.json`);
+  const d = migratePratica(r ? Object.assign(r.data, {folder: p0.folder}) : clone(p0));
+  if (d.stato === 'inviata') throw new Error('La pratica è già inviata.');
+  const coll = (d.spese || []).filter(x => imputOf(x, d) === 'S');
+  if (!coll.length || coll.length === d.spese.length) throw new Error('La pratica non ha voci sia individuali sia collettive.');
+  const max = Math.max(0, ...Object.keys(S.idx.pratiche).concat(Object.keys(S.idx.cestino || {})).map(k => +k.slice(1) || 0)), now = new Date().toISOString();
+  const nd = {schema: 2, id: 'P' + String(max + 1).padStart(4, '0'), tipo: d.tipo, stato: 'bozza', data: d.data, dataFine: d.dataFine || '', societaId: d.societaId,
+    luogo: (d.luogo || '') + ' (collettive)', motivo: d.motivo || '', controparte: d.controparte || '', dealId: d.dealId || '', estero: !!d.estero, note: d.note || '',
+    approvataDa: d.approvataDa || '', collegataA: d.id, spese: coll, allegati: [], createdAt: now, updatedAt: now};
+  nd.folder = folderName(nd);
+  const files = new Set(coll.flatMap(x => [...(x.ricevute || []), ...Object.values(x.ricMeta || {}).map(m => m?.orig).filter(Boolean)]));
+  for (const f of files) await fs.move(`pratiche/${d.folder}/${f}`, `pratiche/${nd.folder}`, f).catch(e => console.warn('move', f, e));
+  d.spese = d.spese.filter(x => !coll.includes(x)); d.collegataA = nd.id; d.updatedAt = now;
+  totals(d); totals(nd);
+  const cd = stripTransient(d), cn = stripTransient(nd);
+  await fs.writeJSON(`pratiche/${nd.folder}/pratica.json`, cn);
+  await fs.writeJSON(`pratiche/${d.folder}/pratica.json`, cd, r?.etag);
+  for (const x of [cd, cn]) await fs.putBlob(`pratiche/${x.folder}/riepilogo.txt`, new Blob([riepilogoTxt(x)], {type: 'text/plain;charset=utf-8'})).catch(() => {});
+  await updateIndex(idx => { idx.pratiche[cd.id] = cd; idx.pratiche[cn.id] = cn; });
+  busy(null); refreshMain(); toast(`${d.id} divisa: le ${coll.length} voci collettive sono ora in ${cn.id}`);
+  return cn.id;
+}
 function imputAll(ed) {
   const d = ed.d, cur = [...new Set(d.spese.map(s => imputOf(s, d)))], st = {k: cur.length === 1 ? cur[0] : 'I', deal: d.spese.find(s => s.imputDealId)?.imputDealId || d.dealId || ''};
   const m = openModal('', {});
@@ -2192,7 +2544,7 @@ function riepilogoTxt(p) {
   L.push('', 'SPESE');
   for (const s of p.spese || []) {
     const il = imputLabel(s, p) ? `  {${imputLabel(s, p)}}` : '';
-    if (s.categoria === 'km') { const v = vehById(s.veicoloId); L.push(`- ${fmtD(s.data)}  Rimborso km [Trasferta]${il}  ${kmPercorso(s)}  ${s.km} km × ${fmtT(s.tariffa)} €/km (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''}) = ${fmtE(s.importo)} €`); continue; }
+    if (s.categoria === 'km') { const v = vehById(s.veicoloId), xi = kmIres(s, p); L.push(`- ${fmtD(s.data)}  Rimborso km [Trasferta]${il}  ${kmPercorso(s)}  ${s.km} km × ${fmtT(s.tariffa)} €/km (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''}) = ${fmtE(s.importo)} €${xi.nonDed ? `  [quota non deducibile ${fmtE(xi.nonDed)} €, IRES a carico quota ${fmtE(xi.ires)} €]` : ''}`); continue; }
     L.push(`- ${fmtD(s.data)}  ${catOf(s.categoria).label} [${GROUPS[gruppoOf(s)]}]${il}  ${fmtE(s.importo)} €  ${s.descrizione || ''}  ${(s.ricevute || []).join(', ')}`);
   }
   L.push('', `TOTALE: ${fmtE(t.tot)} €`, ...(t.az ? [`di cui pagati con carta aziendale (non a rimborso): ${fmtE(t.az)} €`, `DA RIMBORSARE: ${fmtE(t.rimb)} €`] : []), '', `Generato dall'app Rimborsi il ${new Date().toLocaleString('it-IT')}`);
@@ -2279,7 +2631,10 @@ function openExport() {
     <div class="sheet-body"><div class="tabs"><button data-tab="invio">Nuovo invio</button><button data-tab="storico">Storico invii</button><button data-tab="csv">CSV per il commercialista</button></div><div id="xBody"></div></div>
     <div class="sheet-foot" id="xFoot"></div>`, {cls: 'wide'});
   const body = () => $('#xBody', m.sheet), foot = () => $('#xFoot', m.sheet);
-  const candidates = () => pratiche().filter(p => p.stato === 'bozza' && p.societaId === st.soc && p.data >= st.dal && p.data <= st.al).sort((a, b) => a.data.localeCompare(b.data));
+  st.tags = [];
+  const base = () => pratiche().filter(p => p.stato === 'bozza' && p.societaId === st.soc && p.data >= st.dal && p.data <= st.al).sort((a, b) => a.data.localeCompare(b.data));
+  const candidates = () => base().filter(p => tagMatch(p, st.tags));
+  const miste = () => (st.tags.includes('ind') || st.tags.includes('str')) ? base().filter(p => isMista(p) && tagMatch(p, st.tags.filter(k => k !== 'ind' && k !== 'str'))) : [];
   const draw = () => {
     $$('.tabs button', m.sheet).forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     if (tab === 'invio') {
@@ -2287,25 +2642,27 @@ function openExport() {
       const chosen = list.filter(p => st.sel.has(p.id)), tot = r2(chosen.reduce((a, p) => a + totals(p).tot, 0)), azSel = r2(chosen.reduce((a, p) => a + totals(p).az, 0));
       const blocked = chosen.filter(p => checks(p).some(c => c.lvl === 'err'));
       const forced = chosen.filter(p => !blocked.includes(p) && checks(p).some(c => c.lvl === 'force'));
-      if (st.dest === undefined || st.destSoc !== st.soc) { st.dest = destFor(st.soc)?.id || ''; st.destSoc = st.soc; }
       body().innerHTML = `<div class="fgrid" style="margin-bottom:12px">
           <label class="fld s6"><span>Società</span><select id="xSoc">${S.cfg.societa.map(s => `<option value="${esc(s.id)}" ${s.id === st.soc ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>
           <label class="fld s3 half"><span>Dal</span><input type="date" id="xDal" value="${st.dal}"></label>
           <label class="fld s3 half"><span>Al</span><input type="date" id="xAl" value="${st.al}"></label>
-          <label class="fld s6"><span>Invia a</span><select id="xDest"><option value="">Nessuna mail (scarico il PDF)</option>${S.cfg.destinatari.map(x => `<option value="${esc(x.id)}" ${st.dest === x.id ? 'selected' : ''}>${esc(x.nome)}${x.to ? ' — ' + esc(x.to) : ''}</option>`).join('')}</select></label>
-          <div class="fld s6" style="justify-content:flex-end"><span>${S.cfg.destinatari.length ? '' : 'Configura i destinatari in Impostazioni → Destinatari.'}</span></div></div>
+          <div class="fld s12 small muted">${(socById(st.soc)?.cartellaCondivisa || '').trim() && fs.kind === 'onedrive' ? `La nota spese verrà salvata anche in <code>/${esc(socById(st.soc).cartellaCondivisa)}</code>.` : 'Dopo l\'invio si apre "Salva con nome" per salvare la nota spese dove vuoi (es. la cartella condivisa). La cartella si imposta in Impostazioni → Società.'}</div></div>
+        ${isDelos(st.soc) ? `<div style="margin-bottom:10px">${tagBar(st.tags, 'data-xtag')}</div>` : ''}
         <div class="sec-head" style="margin-bottom:6px"><h3 style="margin:0">Pratiche da inviare (bozze) · ${list.length}</h3><span class="small muted">Le pratiche già inviate sono nello Storico invii</span></div>
         ${list.length ? `<table class="mini"><thead><tr><th style="width:28px"><input type="checkbox" id="xAll" ${chosen.length === list.length ? 'checked' : ''}></th><th>Pratica</th><th>Data</th><th>Luogo / descrizione</th><th class="num">Totale €</th><th></th></tr></thead><tbody>
           ${list.map(p => { const ck = checks(p), e = ck.some(c => c.lvl !== 'warn'); return `<tr class="${st.sel.has(p.id) ? 'sel' : ''}"><td><input type="checkbox" data-pick="${esc(p.id)}" ${st.sel.has(p.id) ? 'checked' : ''}></td><td>${esc(p.id)}</td><td>${fmtD(p.data)}</td><td>${esc(p.luogo)}</td><td class="num">${fmtE(totals(p).tot)}</td><td>${ck.length ? `<span class="warnbadge ${e ? 'err' : ''}" title="${esc(ck.map(c => c.m).join('\n'))}">${ICON.warn}${ck.length}</span>` : ''}</td></tr>`; }).join('')}
-          </tbody></table>` : `<div class="empty">Nessuna bozza di questa società nel periodo.</div>`}
-        ${blocked.length ? `<div class="banner info" style="margin-top:12px;color:var(--bad)"><b>Bloccano l'invio</b> (importi, km, tariffa, data o società mancanti): ${blocked.map(p => esc(p.id)).join(', ')}. Correggile o togli la spunta.</div>` : ''}
+          </tbody></table>` : `<div class="empty">Nessuna bozza ${st.tags.length ? 'con questi filtri' : 'di questa società'} nel periodo.</div>`}
+        ${miste().length ? `<div class="card" style="margin-top:12px"><h3>Pratiche miste · ${miste().length}</h3><p class="small muted" style="margin-top:0">Hanno voci individuali e collettive, quindi non rientrano nel filtro. Dividile per inviare solo la parte che ti serve.</p>
+          <table class="mini"><tbody>${miste().map(p => `<tr><td>${esc(p.id)}</td><td>${fmtD(p.data)}</td><td>${esc(p.luogo)}</td><td class="num">${fmtE(totals(p).tot)}</td><td style="text-align:right"><button class="btn sm" data-split="${esc(p.id)}">Dividi</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${blocked.length ? `<div class="banner info" style="margin-top:12px;color:var(--bad)"><b>Bloccano l'invio</b> (approvazione, importi, km, tariffa, data o società mancanti): ${blocked.map(p => esc(p.id) + (needsApproval(p) ? ' (da approvare)' : '')).join(', ')}. Correggile o togli la spunta.</div>` : ''}
         ${forced.length ? `<div class="banner info" style="margin-top:12px;color:var(--warn)">Con dati da completare, inviabili comunque: ${forced.map(p => esc(p.id)).join(', ')}.</div>` : ''}
-        <p class="small muted" style="margin-top:12px">L'invio genera il PDF (elenco pratiche, riepilogo per natura, dettaglio e ricevute), lo salva in <code>invii/</code> e porta le pratiche a <b>inviata</b>: la tariffa km viene congelata e non saranno più modificabili, salvo annullare l'invio.</p>`;
+        <p class="small muted" style="margin-top:12px">L'invio genera la nota spese in PDF (elenco pratiche, riepilogo per natura, dettaglio e ricevute), la salva in <code>invii/</code> e porta le pratiche a <b>inviata</b>: tariffe km congelate e pratiche non più modificabili, salvo annullare l'invio.</p>`;
       foot().innerHTML = `<span class="small"><b>${chosen.length}</b> pratiche · <b>${fmtE(tot)} €</b>${azSel ? ` (da rimborsare ${fmtE(r2(tot - azSel))} €)` : ''}</span><span class="spacer"></span>
         <button class="btn" id="xPrev" ${chosen.length ? '' : 'disabled'}>Anteprima PDF</button>
-        <button class="btn primary" id="xSend" ${chosen.length && !blocked.length ? '' : 'disabled'}>${st.dest ? 'Invia, genera PDF e prepara mail' : 'Invia e genera PDF'}</button>`;
-      $('#xDest', m.sheet).onchange = e => { st.dest = e.target.value; draw(); };
-      $('#xSoc', m.sheet).onchange = e => { st.soc = e.target.value; st.sel = null; draw(); };
+        <button class="btn primary" id="xSend" ${chosen.length && !blocked.length ? '' : 'disabled'}>Invia e salva la nota spese</button>`;
+      $('#xSoc', m.sheet).onchange = e => { st.soc = e.target.value; st.sel = null; st.tags = []; draw(); };
+      $$('[data-xtag]', m.sheet).forEach(b => b.onclick = () => { const k = b.dataset.xtag; st.tags = st.tags.includes(k) ? st.tags.filter(x => x !== k) : st.tags.concat(k); st.sel = null; draw(); });
+      $$('[data-split]', m.sheet).forEach(b => b.onclick = () => { if (!confirm(`Dividere ${b.dataset.split}? Le voci collettive passano in una nuova pratica collegata.`)) return; guard(async () => { await dividiPratica(b.dataset.split); st.sel = null; draw(); }, 'Divisione non riuscita'); });
       $('#xDal', m.sheet).onchange = e => { st.dal = e.target.value; st.sel = null; draw(); };
       $('#xAl', m.sheet).onchange = e => { st.al = e.target.value; st.sel = null; draw(); };
       const all = $('#xAll', m.sheet); if (all) all.onchange = () => { st.sel = new Set(all.checked ? list.map(p => p.id) : []); draw(); };
@@ -2322,22 +2679,21 @@ function openExport() {
           if (!confirm(`Alcune pratiche hanno dati da completare:\n\n${det}\n\nInviare comunque?`)) return;
         }
         if (!confirm(`Inviare ${chosen.length} pratiche a ${socById(st.soc)?.nome} per ${fmtE(tot)} €?\nDiventeranno "inviate" e non più modificabili.`)) return;
-        const dest = S.cfg.destinatari.find(x => x.id === st.dest);
-        guard(async () => { const r = await creaInvio(st.soc, chosen.map(p => p.id), false, {mail: !!dest}); st.sel = null; tab = 'storico'; draw(); if (dest) await prepareMail(r.inv, dest, r.blob); }, 'Invio non riuscito');
+        guard(async () => { await creaInvio(st.soc, chosen.map(p => p.id)); st.sel = null; tab = 'storico'; draw(); }, 'Invio non riuscito');
       };
     } else if (tab === 'storico') {
       const inv = Object.values(S.idx.invii).sort((a, b) => b.id.localeCompare(a.id));
       body().innerHTML = inv.length ? `<table class="mini"><thead><tr><th>Invio</th><th>Data</th><th>Società</th><th>Pratiche</th><th class="num">Totale €</th><th></th></tr></thead><tbody>
         ${inv.map(i => `<tr><td><b>${esc(i.id)}</b>${i.annullato ? ' <span class="pill st-bozza">annullato</span>' : ''}</td><td>${fmtD(i.data)}</td><td>${esc(socById(i.societaId)?.nome || '')}</td><td class="small">${esc(i.pratiche.join(', '))}</td><td class="num">${fmtE(i.totale)}</td>
-          <td style="text-align:right;white-space:nowrap">${i.mail ? `<span class="small muted" title="${esc(i.mail.to || '')}">mail a ${esc(i.mail.destinatario)} </span>` : ''}<button class="btn sm" data-pdf="${esc(i.id)}">PDF</button> ${!i.annullato ? `<button class="btn sm" data-mail="${esc(i.id)}">Mail</button>` : ''} ${!i.annullato ? `<button class="btn sm danger" data-undo="${esc(i.id)}">Annulla invio</button>` : ''}</td></tr>`).join('')}</tbody></table>`
+          <td style="text-align:right;white-space:nowrap">${i.copia ? (i.copia.ok ? `<span class="small muted" title="/${esc(i.copia.dir)}/${esc(i.copia.nome)}">✓ copia condivisa </span>` : `<span class="small" style="color:var(--bad)" title="${esc(i.copia.errore || '')}">copia non riuscita </span><button class="btn sm" data-copy="${esc(i.id)}">Riprova</button> `) : ''}<button class="btn sm" data-pdf="${esc(i.id)}">PDF</button> ${!i.annullato ? `<button class="btn sm danger" data-undo="${esc(i.id)}">Annulla invio</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<div class="empty">Nessun invio ancora.</div>`;
-      foot().innerHTML = `<span class="small muted">Annullare un invio riporta le pratiche in bozza; il PDF resta nell'archivio come traccia.</span><span class="spacer"></span><button class="btn" data-act="close">Chiudi</button>`;
+      foot().innerHTML = `<span class="small muted">Annullare un invio riporta le pratiche in bozza; il PDF resta nell'archivio come traccia e la copia condivisa viene rinominata "ANNULLATO - …".</span><span class="spacer"></span><button class="btn" data-act="close">Chiudi</button>`;
       $$('[data-pdf]', m.sheet).forEach(b => b.onclick = () => guard(async () => { const i = S.idx.invii[b.dataset.pdf]; busy('Scarico…'); const blob = await fs.getBlob('invii/' + i.pdf); busy(null); download(blob, i.pdf); }));
-      $$('[data-mail]', m.sheet).forEach(b => b.onclick = () => {
-        const i = S.idx.invii[b.dataset.mail], dest = destFor(i.societaId);
-        if (!dest) return toast('Configura un destinatario in Impostazioni → Destinatari.', true);
-        guard(() => prepareMail(i, dest));
-      });
+      $$('[data-copy]', m.sheet).forEach(b => b.onclick = () => guard(async () => {
+        const i = clone(S.idx.invii[b.dataset.copy]); busy('Salvo la copia…'); const blob = await fs.getBlob('invii/' + i.pdf); const cp = await copiaNota(i, blob); busy(null);
+        if (cp) { i.copia = cp; await fs.writeJSON(`invii/${i.id}.json`, i); await updateIndex(idx => { idx.invii[i.id] = i; }); }
+        toast(cp?.ok ? 'Copia salvata in /' + cp.dir : 'Copia non riuscita: ' + (cp?.errore || ''), !cp?.ok); draw();
+      }));
       $$('[data-undo]', m.sheet).forEach(b => b.onclick = () => {
         if (!confirm(`Annullare l'invio ${b.dataset.undo}? Le pratiche tornano in bozza.`)) return;
         guard(async () => { await annullaInvio(b.dataset.undo); draw(); });
@@ -2365,6 +2721,32 @@ function openExport() {
   m.sheet.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; draw(); } });
   draw();
 }
+const MESI3 = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+function periodoTxt(prat) {
+  const ms = [...new Set(prat.flatMap(p => [p.data, p.dataFine, ...(p.spese || []).map(x => x.data)]).filter(Boolean).map(d => d.slice(0, 7)))].sort();
+  if (!ms.length) return '';
+  const f = m => MESI3[+m.slice(5) - 1], a = ms[0], b = ms[ms.length - 1];
+  if (a === b) return `${f(a)} ${a.slice(0, 4)}`;
+  return a.slice(0, 4) === b.slice(0, 4) ? `${f(a)}-${f(b)} ${a.slice(0, 4)}` : `${f(a)} ${a.slice(0, 4)}-${f(b)} ${b.slice(0, 4)}`;
+}
+const notaFileName = (inv, prat) => safeName(`${inv.data} - ${inv.compilataDa || S.cfg.richiedente} - Nota spese ${periodoTxt(prat)} - ${inv.id}`) + '.pdf';
+/* copia della nota spese nella cartella condivisa della società (OneDrive), altrimenti "Salva con nome" */
+async function copiaNota(inv, blob) {
+  const soc = socById(inv.societaId), dir = (soc?.cartellaCondivisa || '').trim();
+  const prat = inv.pratiche.map(id => S.idx.pratiche[id]).filter(Boolean), nome = inv.copiaNome || notaFileName(inv, prat);
+  if (!dir || fs.kind !== 'onedrive') { await saveAsFile(blob, nome); return null; }
+  try { await new GraphFS(dir).putBlob(nome, blob); return {ok: true, dir, nome, data: new Date().toISOString()}; }
+  catch (e) { return {ok: false, dir, nome, errore: errMsg(e)}; }
+}
+async function saveAsFile(blob, name) {
+  if (window.showSaveFilePicker && !/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: name, types: [{description: 'PDF', accept: {'application/pdf': ['.pdf']}}]});
+      const w = await h.createWritable(); await w.write(blob); await w.close(); toast('Nota spese salvata: ' + h.name); return;
+    } catch (e) { if (e?.name === 'AbortError') return toast('Salvataggio annullato: puoi scaricarla dallo Storico invii.'); }
+  }
+  download(blob, name);
+}
 async function creaInvio(socId, ids, silent = false, opt = {}) {
   busy('Preparo l\'invio…');
   const nums = Object.keys(S.idx.invii).map(k => +k.slice(1) || 0);
@@ -2375,7 +2757,12 @@ async function creaInvio(socId, ids, silent = false, opt = {}) {
     const r = await fs.readJSON(`pratiche/${p.folder}/pratica.json`);
     const d = migratePratica(r ? Object.assign(r.data, {folder: p.folder}) : clone(p));
     if (d.stato === 'inviata') throw new Error(`${pid} risulta già inviata (${d.invioId}). Ricarica i dati.`);
-    for (const s of d.spese || []) if (s.categoria === 'km') { const k = kmSpesa(s, d); if (k.tariffa == null) throw new Error(`${pid}: tariffa ACI mancante.`); s.tariffaCongelata = k.tariffa; }
+    for (const s of d.spese || []) if (s.categoria === 'km') {
+      const k = kmSpesa(s, d); if (k.tariffa == null) throw new Error(`${pid}: tariffa ACI mancante.`); s.tariffaCongelata = k.tariffa;
+      const x = kmIres(s, d); if (x.D != null) { s.dedCongelata = x.D; s.iresCongelata = x.aliq; }
+    }
+    if (isDelos(d.societaId) && !(d.approvataDa || '').trim()) throw new Error(`${pid}: manca l'approvazione.`);
+    if (isDelos(d.societaId)) d.compilataDa = d.compilataDa || S.cfg.richiedente;
     Object.assign(d, {stato: 'inviata', invioId: id, updatedAt: new Date().toISOString()});
     fresh.push({d, etag: r?.etag});
   }
@@ -2384,7 +2771,8 @@ async function creaInvio(socId, ids, silent = false, opt = {}) {
   const per = months.length > 1 ? months[0] + '_' + months[months.length - 1] : months[0];
   const grp = {T: 0, S: 0, R: 0}; let tot = 0, az = 0;
   for (const p of prat) { const t = totals(p); tot = r2(tot + t.tot); az = r2(az + t.az); for (const g in grp) grp[g] = r2(grp[g] + t.grp[g]); }
-  const inv = {id, data: today(), societaId: socId, pratiche: ids, totale: tot, cartaAziendale: az, daRimborsare: r2(tot - az), gruppi: grp, pdf: safeName(`${id} - ${per} - ${soc?.nome || ''}`) + '.pdf', createdAt: new Date().toISOString()};
+  const inv = {id, data: today(), societaId: socId, pratiche: ids, totale: tot, cartaAziendale: az, daRimborsare: r2(tot - az), gruppi: grp, pdf: safeName(`${id} - ${per} - ${soc?.nome || ''}`) + '.pdf', createdAt: new Date().toISOString(), compilataDa: S.cfg.richiedente};
+  inv.copiaNome = notaFileName(inv, prat);
   busy('Genero il PDF…');
   const bytes = await buildPdf(inv, prat);
   const blob = new Blob([bytes], {type: 'application/pdf'});
@@ -2397,7 +2785,12 @@ async function creaInvio(socId, ids, silent = false, opt = {}) {
     await fs.putBlob(base + 'riepilogo.txt', new Blob([riepilogoTxt(d)], {type: 'text/plain;charset=utf-8'})).catch(() => {});
   }
   await updateIndex(idx => { for (const {d} of fresh) idx.pratiche[d.id] = d; idx.invii[id] = inv; });
-  busy(null); refreshMain(); if (!silent) { if (!opt.mail) download(blob, inv.pdf); toast(`Invio ${id} creato: ${ids.length} pratiche, ${fmtE(tot)} €`); }
+  busy(null); refreshMain();
+  if (!silent) {
+    busy('Salvo la copia della nota spese…'); const cp = await copiaNota(inv, blob); busy(null);
+    if (cp) { inv.copia = cp; await fs.writeJSON(`invii/${id}.json`, inv).catch(() => {}); await updateIndex(idx => { idx.invii[id] = inv; }).catch(() => {}); }
+    toast(`Invio ${id} creato: ${ids.length} pratiche, ${fmtE(tot)} €` + (cp?.ok ? ` · copia in /${cp.dir}` : cp ? ' · copia nella cartella condivisa NON riuscita: riprova dallo Storico' : ''), cp && !cp.ok);
+  }
   return {inv, blob};
 }
 async function annullaInvio(id) {
@@ -2408,25 +2801,30 @@ async function annullaInvio(id) {
     const r = await fs.readJSON(`pratiche/${p.folder}/pratica.json`);
     const d = migratePratica(r ? Object.assign(r.data, {folder: p.folder}) : clone(p));
     if (d.invioId !== id) continue;
-    for (const s of d.spese || []) delete s.tariffaCongelata;
+    for (const s of d.spese || []) { delete s.tariffaCongelata; delete s.dedCongelata; delete s.iresCongelata; }
     Object.assign(d, {stato: 'bozza', invioId: null, updatedAt: new Date().toISOString()});
     await fs.writeJSON(`pratiche/${d.folder}/pratica.json`, d, r?.etag);
     await updateIndex(idx => { idx.pratiche[d.id] = d; });
   }
   Object.assign(inv, {annullato: true, annullatoIl: today()});
+  if (inv.copia?.ok && fs.kind === 'onedrive') {
+    try { const nn = 'ANNULLATO - ' + inv.copia.nome; await new GraphFS(inv.copia.dir).rename(inv.copia.nome, nn); inv.copia = Object.assign({}, inv.copia, {nome: nn, annullata: true}); }
+    catch (e) { toast('Copia nella cartella condivisa non rinominata: ' + errMsg(e), true); }
+  }
   await fs.writeJSON(`invii/${id}.json`, inv);
   await updateIndex(idx => { idx.invii[id] = inv; });
   busy(null); refreshMain(); toast(`Invio ${id} annullato`);
 }
 function exportCSV(list, name) {
   const N = n => n == null || n === '' ? '' : r2(n).toFixed(2).replace('.', ',');
-  const rows = [['Invio','Pratica','Stato','Data','Data fine','Società','Tipo pratica','Luogo / descrizione','Percorso','Motivo','Controparte','Deal','Ante costituzione','Natura','Imputazione','Categoria','Descrizione spesa','Data spesa','Km','Tariffa €/km','Importo €','Pagamento','Tracciabile','Documento','Imponibile €','IVA €','Ospiti','Motivo rappresentanza','Documenti']];
+  const rows = [['Invio','Pratica','Stato','Data','Data fine','Società','Tipo pratica','Luogo / descrizione','Percorso','Motivo','Controparte','Deal','Ante costituzione','Natura','Imputazione','Categoria','Descrizione spesa','Data spesa','Km','Tariffa €/km','Importo €','Pagamento','Tracciabile','Documento','Imponibile €','IVA €','Ospiti','Motivo rappresentanza','Documenti','Da rimborsare €','Compilata da','Approvata da']];
   for (const p of list.sort((a, b) => a.data.localeCompare(b.data))) {
     totals(p);
     const soc = socById(p.societaId)?.nome || '', perc = (p.spese || []).filter(s => s.categoria === 'km').map(kmPercorso).join(' | ');
     const head = s => [p.invioId || '', p.id, p.stato, p.data, p.dataFine || '', soc, p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa singola', p.luogo, perc, p.motivo, p.controparte, rowDeal(s, p), anteCost(p) ? 'sì' : ''];
-    for (const s of p.spese || []) if (s.categoria === 'km') { const v = vehById(s.veicoloId); rows.push([...head(s), GROUPS.T, imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', 'Rimborso chilometrico', `${kmPercorso(s)} (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''})`, s.data || p.data, s.km, s.tariffa == null ? '' : String(s.tariffa).replace('.', ','), N(s.importo), '', '', '', '', '', '', '', '']); }
-    for (const s of (p.spese || []).filter(x => x.categoria !== 'km')) rows.push([...head(s), GROUPS[gruppoOf(s)], imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', catOf(s.categoria).label, s.descrizione, s.data, '', '', N(s.importo), PAGAMENTI[s.pagamento] || '', TRACCIABILI.has(s.pagamento) ? 'sì' : 'no', INTESTAZIONI[s.fatturaIntestataA] || '', N(s.imponibile), N(s.iva), s.ospiti || '', s.motivoRappr || '', (s.ricevute || []).join(' | ')]);
+    const appr = isDelos(p.societaId) ? [p.compilataDa || S.cfg.richiedente, p.approvataDa || ''] : ['', ''];
+    for (const s of p.spese || []) if (s.categoria === 'km') { const v = vehById(s.veicoloId); rows.push([...head(s), GROUPS.T, imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', 'Rimborso chilometrico', `${kmPercorso(s)} (${v?.nome || ''}${v?.targa ? ' ' + v.targa : ''})`, s.data || p.data, s.km, s.tariffa == null ? '' : String(s.tariffa).replace('.', ','), N(s.importo), '', '', '', '', '', '', '', '', N(s.importo), ...appr]); }
+    for (const s of (p.spese || []).filter(x => x.categoria !== 'km')) rows.push([...head(s), GROUPS[gruppoOf(s)], imputOf(s, p) ? IMPUT[imputOf(s, p)] : '', catOf(s.categoria).label, s.descrizione, s.data, '', '', N(s.importo), PAGAMENTI[s.pagamento] || '', TRACCIABILI.has(s.pagamento) ? 'sì' : 'no', INTESTAZIONI[s.fatturaIntestataA] || '', N(s.imponibile), N(s.iva), s.ospiti || '', s.motivoRappr || '', (s.ricevute || []).join(' | '), N(isAz(s) ? 0 : s.importo), ...appr]);
   }
   csvDownload(rows, name);
 }
@@ -2515,29 +2913,37 @@ async function buildPdf(inv, prat, opts = {}) {
   T(idTxt, W - M - tw(idTxt, 9, true), y - 10, {size: 9, b: true, c: opts.preview ? rgb(.7, .1, .1) : mute});
   y -= 34; T(soc?.nome || '', M, y, {size: 20, b: true}); y -= 22;
   const dates = prat.map(p => p.data).concat(prat.map(p => p.dataFine).filter(Boolean)).sort();
-  kv([['Richiedente', S.cfg.richiedente], ['Società', soc?.nome], ['Periodo', `${fmtD(dates[0])} - ${fmtD(dates[dates.length - 1])}`], ['Pratiche', String(prat.length)]]);
+  const isDp = isDelos(inv.societaId);
+  kv([[isDp ? 'Compilata da' : 'Richiedente', inv.compilataDa || S.cfg.richiedente], ['Società', soc?.nome], ['Periodo', `${fmtD(dates[0])} - ${fmtD(dates[dates.length - 1])}`], ['Pratiche', String(prat.length)]]);
   const tots = prat.map(p => totals(p)); const tot = r2(tots.reduce((a, t) => a + t.tot, 0)), azTot = r2(tots.reduce((a, t) => a + t.az, 0));
   h2('Elenco pratiche');
-  table([{h: 'Pratica', w: 50}, {h: 'Data', w: 58}, {h: 'Tipo', w: 52}, {h: 'Luogo / descrizione', w: 140}, {h: 'Motivo', w: 113}, {h: 'Km', w: 38, a: 'r'}, {h: 'Totale EUR', w: 60, a: 'r'}],
-    prat.map((p, i) => [p.id, fmtD(p.data) + (p.dataFine && p.dataFine !== p.data ? '\n' + fmtD(p.dataFine) : ''), (p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa') + (anteCost(p) ? '\nante cost.' : ''), p.luogo, [p.motivo, p.controparte].filter(Boolean).join(' - '), tots[i].kmTot ? fmtK(tots[i].kmTot) : '', fmtE(tots[i].tot)])
-      .concat([['', '', '', 'TOTALE', '', fmtK(tots.reduce((a, t) => a + t.kmTot, 0)), fmtE(tot)]]), {bold: new Set([prat.length])});
-  const sumG = {T: 0, S: 0, R: 0}, kmTot = r2(tots.reduce((a, t) => a + t.kmImp, 0)); let viagg = 0, vitto = 0, oltre = 0;
+  const AP = p => isDp ? [p.approvataDa || '-'] : [];
+  table(isDp ? [{h: 'Pratica', w: 44}, {h: 'Data', w: 54}, {h: 'Tipo', w: 48}, {h: 'Luogo / descrizione', w: 120}, {h: 'Motivo', w: 94}, {h: 'Approvata da', w: 64}, {h: 'Km', w: 33, a: 'r'}, {h: 'Totale EUR', w: 54, a: 'r'}]
+      : [{h: 'Pratica', w: 50}, {h: 'Data', w: 58}, {h: 'Tipo', w: 52}, {h: 'Luogo / descrizione', w: 140}, {h: 'Motivo', w: 113}, {h: 'Km', w: 38, a: 'r'}, {h: 'Totale EUR', w: 60, a: 'r'}],
+    prat.map((p, i) => [p.id, fmtD(p.data) + (p.dataFine && p.dataFine !== p.data ? '\n' + fmtD(p.dataFine) : ''), (p.tipo === 'trasferta' ? 'Trasferta' : 'Spesa') + (anteCost(p) ? '\nante cost.' : ''), p.luogo, [p.motivo, p.controparte].filter(Boolean).join(' - '), ...AP(p), tots[i].kmTot ? fmtK(tots[i].kmTot) : '', fmtE(tots[i].tot)])
+      .concat([['', '', '', 'TOTALE', '', ...(isDp ? [''] : []), fmtK(tots.reduce((a, t) => a + t.kmTot, 0)), fmtE(tot)]]), {bold: new Set([prat.length])});
+  const sumG = {T: 0, S: 0, R: 0}, kmTot = r2(tots.reduce((a, t) => a + t.kmImp, 0)), nonDedTot = r2(tots.reduce((a, t) => a + t.nonDed, 0)); let viagg = 0, vitto = 0, oltre = 0;
   prat.forEach((p, i) => { const t = tots[i]; for (const g in sumG) sumG[g] = r2(sumG[g] + t.grp[g]); oltre = r2(oltre + t.oltreTetto); for (const s of p.spese || []) if (gruppoOf(s) === 'T' && s.categoria !== 'km') { if (catOf(s.categoria).tetto) vitto = r2(vitto + s.importo); else viagg = r2(viagg + s.importo); } });
   h2('Riepilogo per natura (per la contabilità)');
-  table([{h: 'Natura', w: 120}, {h: 'Voce', w: 291}, {h: 'Importo EUR', w: 100, a: 'r'}], [
+  const natRows = [
     ['Trasferta', 'Rimborso chilometrico (tariffe ACI)', fmtE(kmTot)],
+    ...(nonDedTot ? [['', 'di cui non deducibile per la società (art. 95 c.3 TUIR, oltre 17 CV fiscali)', fmtE(nonDedTot)]] : []),
     ['Trasferta', 'Pedaggi, parcheggi, treni, aerei, taxi, mezzi e altre spese di viaggio', fmtE(viagg)],
     ['Trasferta', 'Vitto e alloggio' + (oltre > 0 ? ` (di cui ${fmtE(oltre)} oltre il tetto deducibile)` : ''), fmtE(vitto)],
     ['Costo società', 'Spese della società anticipate (conferenze, corsi, software, altro)', fmtE(sumG.S)],
     ['Rappresentanza', 'Spese di rappresentanza', fmtE(sumG.R)],
     ...(azTot ? [['', 'TOTALE SPESE', fmtE(tot)], ['', 'di cui pagate con carta aziendale (non a rimborso)', '- ' + fmtE(azTot)]] : []),
     ['', 'TOTALE DA RIMBORSARE', fmtE(r2(tot - azTot))]
-  ], {bold: new Set(azTot ? [5, 7] : [5])});
+  ];
+  table([{h: 'Natura', w: 120}, {h: 'Voce', w: 291}, {h: 'Importo EUR', w: 100, a: 'r'}], natRows, {bold: new Set(natRows.map((r, i) => /^TOTALE/.test(r[1]) ? i : -1).filter(i => i >= 0))});
+  const ripart = list => { const R = {I: {t: 0, az: 0}, S: {t: 0, az: 0}};
+    for (const p of list) for (const x of p.spese || []) { const k = imputOf(x, p) === 'S' ? 'S' : 'I', v = r2(+x.importo || 0); R[k].t = r2(R[k].t + v); if (isAz(x)) R[k].az = r2(R[k].az + v); }
+    const row = (l, o) => [l, fmtE(o.t), o.az ? fmtE(o.az) : '-', fmtE(r2(o.t - o.az))], T0 = {t: r2(R.I.t + R.S.t), az: r2(R.I.az + R.S.az)};
+    return [row('Individuale', R.I), row('Collettivo (Struttura)', R.S), row('TOTALE', T0)]; };
+  const ripCols = [{h: 'Ripartizione tra i soci', w: 151}, {h: 'Totale spese', w: 110, a: 'r'}, {h: 'Gia pagato con carta aziendale', w: 140, a: 'r'}, {h: 'Da rimborsare', w: 110, a: 'r'}];
+  if (isDp) { h2('Ripartizione tra i soci'); table(ripCols, ripart(prat), {bold: new Set([2])}); }
   para('Le spese di trasferta riguardano viaggi fuori dal comune della sede, documentate dalle ricevute allegate. Per le spese della società anticipate è indicato l\'intestatario della fattura; per la rappresentanza sono indicati ospiti e motivo.', {size: 8, c: mute});
-  y -= 30; ensure(60);
-  T('Il richiedente', M, y, {size: 9, c: mute}); T('Approvato da', M + CW / 2, y, {size: 9, c: mute}); y -= 30;
-  page.drawLine({start: {x: M, y}, end: {x: M + CW / 2 - 30, y}, thickness: .6, color: lineC}); page.drawLine({start: {x: M + CW / 2, y}, end: {x: W - M, y}, thickness: .6, color: lineC});
-  T(S.cfg.richiedente, M, y - 12, {size: 8.5, c: mute}); T('Data', M + CW / 2, y - 12, {size: 8.5, c: mute});
+  if (isDp) para(`Pratiche compilate da ${inv.compilataDa || S.cfg.richiedente} e approvate dal consigliere indicato per ciascuna, come da prassi del Consiglio di amministrazione.`, {size: 8, c: mute});
 
   // --- sezioni per pratica + ricevute ---
   const receipts = [];
@@ -2548,13 +2954,13 @@ async function buildPdf(inv, prat, opts = {}) {
     T(`${p.id} - ${p.tipo === 'trasferta' ? 'TRASFERTA' : 'SPESA SINGOLA'}`, M, y - 10, {size: 9, b: true, c: accent});
     const right = fmtE(t.tot) + ' EUR'; T(right, W - M - tw(right, 14, true), y - 12, {size: 14, b: true});
     y -= 32; for (const l of wrap(p.luogo || '', CW - 120, 16, true)) { T(l, M, y, {size: 16, b: true}); y -= 19; } y -= 4;
-    kv([['Data', fmtD(p.data) + (p.dataFine && p.dataFine !== p.data ? ' - ' + fmtD(p.dataFine) : '')], ['Percorso', kmS.map(kmPercorso).join('\n')], ['Motivo', p.motivo], ['Controparte', p.controparte], ['Deal / progetto', dealName(p)],
+    kv([['Data', fmtD(p.data) + (p.dataFine && p.dataFine !== p.data ? ' - ' + fmtD(p.dataFine) : '')], ...(isDelos(p.societaId) ? [['Compilata da', p.compilataDa || inv.compilataDa || S.cfg.richiedente], ['Approvata da', p.approvataDa || '-']] : []), ['Percorso', kmS.map(kmPercorso).join('\n')], ['Motivo', p.motivo], ['Controparte', p.controparte], ['Deal / progetto', dealName(p)],
       ['Veicolo', veic], ['Estero', p.estero ? 'Sì' : ''], ['Note', p.note],
       ['Ante costituzione', anteCost(p) ? `Sì: spesa sostenuta prima dell'inizio attività della società (${fmtD(socById(p.societaId).attivaDal)})` : '']]);
     const rows = [], isD = isDelos(p.societaId), IM = s => isD ? [IMPUT_SHORT[imputOf(s, p)] + (imputOf(s, p) === 'D' ? '\n' + (imputDeal(s, p) || '-') : '')] : [];
     const docNum = new Map();
     for (const s of p.spese || []) {
-      if (s.categoria === 'km') { rows.push([fmtD(s.data || p.data), 'Rimborso km', 'Trasferta', ...IM(s), `${kmPercorso(s)}\n${fmtK(s.km)} km x ${fmtT(s.tariffa)} EUR/km (ACI ${yearOf(s.data || p.data)}${vehById(s.veicoloId)?.targa ? ', ' + vehById(s.veicoloId).targa : ''})`, '', '', fmtE(s.importo)]); continue; }
+      if (s.categoria === 'km') { const xi = kmIres(s, p); rows.push([fmtD(s.data || p.data), 'Rimborso km', 'Trasferta', ...IM(s), `${kmPercorso(s)}\n${fmtK(s.km)} km x ${fmtT(s.tariffa)} EUR/km (ACI ${yearOf(s.data || p.data)}${vehById(s.veicoloId)?.targa ? ', ' + vehById(s.veicoloId).targa : ''})${xi.nonDed ? `\nNon deducibile (art. 95 c.3 TUIR): ${fmtK(s.km)} km x ${fmtT(xi.nonDedKm)} = ${fmtE(xi.nonDed)} EUR` : ''}`, '', '', fmtE(s.importo)]); continue; }
       const g = gruppoOf(s), refs = (s.ricevute || []).map(n => { if (!docNum.has(n)) { docNum.set(n, docNum.size + 1); receipts.push({p, name: n, n: docNum.size}); } return '#' + docNum.get(n); }).join(' ');
       const desc = [s.descrizione, isAz(s) ? 'Pagata con carta aziendale - non a rimborso' : '', g !== 'T' ? INTESTAZIONI[s.fatturaIntestataA] : '', s.imponibile ? `imp. ${fmtE(s.imponibile)} + IVA ${fmtE(s.iva || 0)}` : '', g === 'R' ? `Ospiti: ${s.ospiti}. Motivo: ${s.motivoRappr}` : ''].filter(Boolean).join('\n');
       rows.push([fmtD(s.data), catOf(s.categoria).label, GROUPS[g], ...IM(s), desc, PAGAMENTI[s.pagamento] || '', refs || 'manca', fmtE(s.importo)]);
@@ -2566,6 +2972,7 @@ async function buildPdf(inv, prat, opts = {}) {
     h2('Dettaglio spese');
     table(isD ? [{h: 'Data', w: 53}, {h: 'Categoria', w: 67}, {h: 'Natura', w: 58}, {h: 'Imputazione', w: 70}, {h: 'Descrizione', w: 117}, {h: 'Pagamento', w: 50}, {h: 'Doc.', w: 36}, {h: 'EUR', w: 60, a: 'r'}]
       : [{h: 'Data', w: 50}, {h: 'Categoria', w: 82}, {h: 'Natura', w: 74}, {h: 'Descrizione', w: 145}, {h: 'Pagamento', w: 52}, {h: 'Doc.', w: 44}, {h: 'EUR', w: 64, a: 'r'}], rows, {bold: new Set([nb, rows.length - 1])});
+    if (isD && (isMista(p) || (t.az && t.az < t.tot))) { y -= 2; table(ripCols, ripart([p]), {bold: new Set([2])}); }
     if (isD) para('Imputazione: indicazione solo informativa per la ripartizione tra i soci. Fiscalmente tutte le voci sono spese di Delos documentate.', {size: 8, c: mute});
     if (t.oltreTetto > 0) para(`Vitto e alloggio oltre il tetto deducibile per la società: ${fmtE(t.oltreTetto)} EUR.`, {size: 8, c: mute});
     if (docNum.size) para('Documenti allegati nelle pagine seguenti: ' + [...docNum].map(([n, k]) => `#${k} ${n}`).join('; '), {size: 8, c: mute});
@@ -2617,7 +3024,7 @@ async function openSettings(tab = 'generale') {
 function openSettingsUI(tab = 'generale') {
   let cfg = clone(S.cfg);
   const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">Impostazioni</div><h2>Configurazione</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
-    <div class="sheet-body"><div class="tabs">${[['generale','Generale'],['societa','Società'],['veicoli','Veicoli'],['luoghi','Luoghi'],['deal','Deal e progetti'],['destinatari','Destinatari'],['incassi','Incassi'],['archivio','Archivio']].map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}</div><div id="sBody"></div></div>
+    <div class="sheet-body"><div class="tabs">${[['generale','Generale'],['societa','Società'],['veicoli','Veicoli'],['luoghi','Luoghi'],['deal','Deal e progetti'],['incassi','Incassi'],['archivio','Archivio']].map(([k, l]) => `<button data-tab="${k}">${l}</button>`).join('')}</div><div id="sBody"></div></div>
     <div class="sheet-foot" id="sFoot"></div>`, {cls: 'wide', onClose: () => JSON.stringify(cfg) === JSON.stringify(S.cfg) || confirm('Chiudere senza salvare le modifiche alla configurazione?')});
   const body = () => $('#sBody', m.sheet), foot = () => $('#sFoot', m.sheet);
   const dirty = () => JSON.stringify(cfg) !== JSON.stringify(S.cfg);
@@ -2632,6 +3039,9 @@ function openSettingsUI(tab = 'generale') {
     for (const x of cfg.societa) if (x.fSdi) x.fSdi = x.fSdi.trim().toUpperCase();
     cfg.luoghi = cfg.luoghi.filter(l => (l.nome || '').trim()); cfg.deal = cfg.deal.filter(d => (d.nome || '').trim());
     cfg.orsKey = (cfg.orsKey || '').trim();
+    for (const r of cfg.fiscale.ded) for (const c of ['A', 'B', 'G']) if (r[c] !== '' && r[c] != null && parseNum(r[c]) == null) return toast(`Tariffa deducibile non valida (${r.anno}, ${c}): usa un numero, es. 1,0265.`, true);
+    cfg.fiscale.ded = cfg.fiscale.ded.filter(r => r.anno).map(r => ({anno: +r.anno, A: parseNum(r.A), B: parseNum(r.B), G: parseNum(r.G)}));
+    cfg.fiscale.ires = parseNum(cfg.fiscale.ires) ?? 24;
     busy('Salvo…'); await saveConfig(cfg); cfg = clone(S.cfg); busy(null); refreshMain(); draw(); toast('Impostazioni salvate');
   }); };
   const draw = () => {
@@ -2643,16 +3053,38 @@ function openSettingsUI(tab = 'generale') {
         <label class="fld s3 half"><span>Tetto vitto+alloggio Italia €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoItalia" value="${cfg.parametri.tettoItalia}"></label>
         <label class="fld s3 half"><span>Tetto estero €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoEstero" value="${cfg.parametri.tettoEstero}"></label>
         </div>
-        <div class="card" style="margin-top:16px"><h3>AI — su questo dispositivo</h3>
+        <div class="card" style="margin-top:16px"><h3>Deducibilità rimborsi km (Delos)</h3>
+        <p class="small muted" style="margin-top:0">Delos deduce il rimborso km solo fino al costo ACI di un'auto da 17 CV fiscali benzina (20 gasolio). Sulla quota oltre il limite versa l'IRES, che resta a carico della quota del socio: non riduce il rimborso. Usa la stessa colonna di percorrenza della tariffa della tua auto.</p>
+        <div class="fgrid">
+          <label class="fld s6"><span>Riferimento in uso (benzina)</span><select data-c="fiscale.rif">${Object.entries(RIF_LABEL).map(([k, l]) => `<option value="${k}" ${cfg.fiscale.rif === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <label class="fld s3 half"><span>Aliquota IRES %</span><input type="number" step="0.5" data-c="fiscale.ires" value="${esc(cfg.fiscale.ires)}"></label><span class="fld s3"></span>
+          <label class="fld s6"><span>Descrizione riferimento A</span><input data-c="fiscale.nomeA" value="${esc(cfg.fiscale.nomeA)}"></label>
+          <label class="fld s6"><span>Descrizione riferimento B</span><input data-c="fiscale.nomeB" value="${esc(cfg.fiscale.nomeB)}"></label>
+        </div>
+        <table class="mini" style="margin-top:10px"><thead><tr><th style="width:80px">Anno</th><th>A benzina €/km</th><th>B benzina €/km</th><th>Gasolio 20 CV €/km</th><th style="width:40px"></th></tr></thead><tbody>
+        ${cfg.fiscale.ded.map((r, k) => `<tr><td><input inputmode="numeric" data-c="fiscale.ded.${k}.anno" value="${esc(r.anno)}"></td>${['A', 'B', 'G'].map(c => `<td><input inputmode="decimal" data-c="fiscale.ded.${k}.${c}" value="${esc(r[c] == null ? '' : String(r[c]).replace('.', ','))}" placeholder="${c === 'G' ? 'se servirà' : ''}"></td>`).join('')}<td><button class="icon-btn" data-del="fiscale.ded.${k}">${ICON.trash}</button></td></tr>`).join('')}
+        </tbody></table><button class="btn sm" style="margin-top:8px" data-add="fiscale.ded">+ Anno</button>
+        <p class="small muted">Con <b>C</b> la tariffa deducibile è pari a quella della tua auto: nessuna quota non deducibile (scenario di confronto). Se manca l'anno si usa provvisoriamente quello precedente. Le pratiche inviate congelano tariffa deducibile e aliquota.</p>
+        <div class="small" id="sIresSim"></div></div>
+        <div class="card"><h3>AI — su questo dispositivo</h3>
         <div class="fgrid"><label class="fld s8"><span>Chiave API Anthropic</span><input id="sKey" type="password" value="${esc(dev.apiKey)}" placeholder="sk-ant-…" autocomplete="off"></label>
         <label class="fld s4"><span>Modello</span><input id="sModel" value="${esc(dev.model || DEFAULT_MODEL)}"></label></div>
-        <p class="small muted">La chiave resta solo in questo browser e non viene salvata su OneDrive. Va inserita su ogni dispositivo.</p>
+        <label class="check"><input type="checkbox" id="sKeyRem" ${S.cfg.apiKey ? 'checked' : ''}> Ricorda la chiave nel mio OneDrive (così gli altri dispositivi la trovano da soli)</label>
+        <p class="small muted">Senza la spunta la chiave resta solo in questo browser e va inserita su ogni dispositivo.</p>
         <button class="btn sm" id="sKeySave">Salva chiave</button> <button class="btn sm" id="sKeyTest">Prova la chiave</button> <span class="small" id="sKeyRes"></span></div>
         <div class="card"><h3>Mappe e distanze — OpenRouteService</h3>
         <div class="fgrid"><label class="fld s8"><span>Chiave API OpenRouteService</span><input data-c="orsKey" value="${esc(cfg.orsKey || '')}" placeholder="incolla qui la chiave" autocomplete="off"></label></div>
         <p class="small muted">Serve a trovare gli indirizzi e calcolare i km stradali. È salvata nella configurazione su OneDrive, quindi vale per tutti i tuoi dispositivi. Dopo averla incollata premi <b>Salva</b>.</p>
         <button class="btn sm" id="sOrsTest">Prova (Milano → Roma)</button> <span class="small" id="sOrsRes"></span></div>`;
       foot().innerHTML = saveBtn; bindSave();
+      const sim = () => { // confronto A/B/C sulle pratiche Delos esistenti
+        const el = $('#sIresSim', m.sheet); if (!el) return; const old = S.cfg.fiscale, res = {};
+        S.simulazione = true;
+        try { for (const r of ['A', 'B', 'C']) { S.cfg.fiscale = Object.assign(clone(cfg.fiscale), {rif: r, ded: cfg.fiscale.ded.map(x => ({anno: +x.anno, A: parseNum(x.A), B: parseNum(x.B), G: parseNum(x.G)}))}); res[r] = r2(pratiche().filter(p => isDelos(p.societaId)).reduce((a, p) => a + totals(p).ires, 0)); } }
+        finally { S.cfg.fiscale = old; S.simulazione = false; pratiche().forEach(p => totals(p)); }
+        el.innerHTML = `Confronto sulle pratiche Delos presenti (con le tariffe attuali), IRES totale:` + ' ' + ['A', 'B', 'C'].map(r => `<span style="margin-right:12px">${r}: <b>${fmtE(res[r])} €</b>${r === cfg.fiscale.rif ? ' (in uso)' : ''}</span>`).join('');
+      };
+      sim(); m.sheet.addEventListener('change', e => { if ((e.target.dataset.c || '').startsWith('fiscale.') && tab === 'generale') sim(); });
       $('#sOrsTest', m.sheet).onclick = async () => {
         const r = $('#sOrsRes', m.sheet), old = S.cfg.orsKey; S.cfg.orsKey = (cfg.orsKey || '').trim();
         r.innerHTML = '<span class="spin" style="width:12px;height:12px;vertical-align:-2px"></span>';
@@ -2662,7 +3094,12 @@ function openSettingsUI(tab = 'generale') {
         catch (e) { r.textContent = errMsg(e); r.style.color = 'var(--bad)'; }
         finally { S.cfg.orsKey = old; }
       };
-      $('#sKeySave', m.sheet).onclick = () => { dev.apiKey = $('#sKey', m.sheet).value.trim(); dev.model = $('#sModel', m.sheet).value.trim() || DEFAULT_MODEL; saveDev(); toast('Chiave salvata su questo dispositivo'); };
+      $('#sKeySave', m.sheet).onclick = () => guard(async () => {
+        dev.apiKey = $('#sKey', m.sheet).value.trim(); dev.model = $('#sModel', m.sheet).value.trim() || DEFAULT_MODEL; saveDev();
+        const rem = $('#sKeyRem', m.sheet).checked;
+        if (rem !== !!S.cfg.apiKey || (rem && S.cfg.apiKey !== dev.apiKey)) { const c = clone(S.cfg); if (rem && dev.apiKey) c.apiKey = dev.apiKey; else delete c.apiKey; await saveConfig(c); if (rem && dev.apiKey) cfg.apiKey = dev.apiKey; else delete cfg.apiKey; }
+        toast(rem ? 'Chiave salvata e ricordata nel tuo OneDrive' : 'Chiave salvata su questo dispositivo'); markDirty();
+      });
       $('#sKeyTest', m.sheet).onclick = async () => {
         dev.apiKey = $('#sKey', m.sheet).value.trim(); dev.model = $('#sModel', m.sheet).value.trim() || DEFAULT_MODEL; saveDev();
         const r = $('#sKeyRes', m.sheet); r.innerHTML = '<span class="spin" style="width:12px;height:12px;vertical-align:-2px"></span>';
@@ -2682,6 +3119,13 @@ function openSettingsUI(tab = 'generale') {
           <label class="fld s2 half"><span>Rimborsa dal</span><input type="date" data-c="societa.${i}.attivaDal" value="${esc(x.attivaDal || '')}"></label>
           <label class="fld s1 half"><span>Colore</span><input type="color" data-c="societa.${i}.colore" value="${esc(x.colore || '#2f6fd0')}" style="padding:2px;height:34px"></label>
         </div>
+        ${isDelosSoc(x) ? `<h3 style="margin-top:14px">Consiglieri e note spese</h3>
+        <div class="fgrid">
+          ${(x.consiglieri || []).map((n, k) => `<label class="fld s4"><span>Consigliere ${k + 1}</span><input data-c="societa.${i}.consiglieri.${k}" value="${esc(n)}"></label>`).join('')}
+          <label class="fld s9"><span>Cartella note spese condivisa (OneDrive)</span><input data-c="societa.${i}.cartellaCondivisa" value="${esc(x.cartellaCondivisa || '')}" placeholder="vuota = all'invio si apre Salva con nome"></label>
+          <div class="fld s3" style="justify-content:flex-end">${fs.kind === 'onedrive' ? `<button class="btn sm" data-scart="${i}">${ICON.folder} Scegli…</button>` : ''}</div>
+        </div>
+        <p class="small muted">Le note spese le compila il Richiedente (Generale) e le approva uno degli altri consiglieri. Se la cartella condivisa è indicata, a ogni invio la nota spese ci viene copiata con un nome del tipo <i>2026-12-17 - ${esc(cfg.richiedente)} - Nota spese nov 2026 - I004.pdf</i>; se è vuota si apre "Salva con nome".</p>` : ''}
         <h3 style="margin-top:14px">Dati di fatturazione</h3>
         <div class="fgrid">
           ${F(i, 'fRagione', 'Ragione sociale', 's6')}
@@ -2703,6 +3147,7 @@ function openSettingsUI(tab = 'generale') {
       });
       $$('[data-sqrdel]', m.sheet).forEach(b => b.onclick = () => { delete cfg.societa[+b.dataset.sqrdel].qr; draw(); });
       $$('[data-sfatt]', m.sheet).forEach(b => b.onclick = () => openFattura(cfg.societa[+b.dataset.sfatt]));
+      $$('[data-scart]', m.sheet).forEach(b => b.onclick = async () => { const so = cfg.societa[+b.dataset.scart]; const pth = await browseFolder('Cartella note spese condivisa', so.cartellaCondivisa || ''); if (pth != null) { so.cartellaCondivisa = pth; draw(); } });
       $$('[data-simp]', m.sheet).forEach(inp => inp.onchange = async () => {
         const f = inp.files[0]; if (!f) return; const r = $('#sImpRes', m.sheet);
         r.innerHTML = '<span class="spin" style="width:12px;height:12px;vertical-align:-2px"></span> Leggo il documento…'; r.style.color = '';
@@ -2719,11 +3164,12 @@ function openSettingsUI(tab = 'generale') {
       B.innerHTML = cfg.veicoli.map((v, i) => `<div class="card"><div class="fgrid">
           <label class="fld s6"><span>Veicolo</span><input data-c="veicoli.${i}.nome" value="${esc(v.nome)}"></label>
           <label class="fld s3"><span>Targa</span><input data-c="veicoli.${i}.targa" value="${esc(v.targa)}"></label>
-          <div class="fld s3" style="align-items:flex-end;justify-content:flex-end">${pratiche().some(p => (p.spese || []).some(x => x.veicoloId === v.id)) ? '' : `<button class="btn sm danger" data-del="veicoli.${i}">Elimina veicolo</button>`}</div></div>
+          <label class="fld s3"><span>Alimentazione</span><select data-c="veicoli.${i}.alim">${Object.entries(ALIM).map(([k, l]) => `<option value="${k}" ${v.alim === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <div class="fld s12" style="align-items:flex-end;justify-content:flex-end">${pratiche().some(p => (p.spese || []).some(x => x.veicoloId === v.id)) ? '' : `<button class="btn sm danger" data-del="veicoli.${i}">Elimina veicolo</button>`}</div></div>
           <table class="mini" style="margin-top:10px"><thead><tr><th style="width:90px">Anno</th><th style="width:140px">€/km ACI</th><th>Fonte</th><th style="width:40px"></th></tr></thead><tbody>
           ${v.tariffe.map((t, k) => { const miss = t.euroKm === '' || t.euroKm == null; return `<tr><td><input inputmode="numeric" data-c="veicoli.${i}.tariffe.${k}.anno" value="${esc(t.anno)}"></td><td><input inputmode="decimal" data-c="veicoli.${i}.tariffe.${k}.euroKm" value="${esc(t.euroKm == null ? '' : String(t.euroKm).replace('.', ','))}" placeholder="es. 1,2916" ${miss ? 'style="border-color:var(--bad)"' : ''}></td><td><input data-c="veicoli.${i}.tariffe.${k}.fonte" value="${esc(t.fonte)}"></td><td><button class="icon-btn" data-del="veicoli.${i}.tariffe.${k}">${ICON.trash}</button></td></tr>`; }).join('')}
           </tbody></table>${v.tariffe.some(t => t.euroKm === '' || t.euroKm == null) ? '<p class="small" style="color:var(--bad);margin:6px 0 0">Inserisci la tariffa €/km: senza, il rimborso km di quell\'anno non viene calcolato.</p>' : ''}<button class="btn sm" style="margin-top:8px" data-add="veicoli.${i}.tariffe">+ Tariffa anno</button></div>`).join('') +
-        `<button class="btn sm" data-add="veicoli">+ Aggiungi veicolo</button><p class="small muted">Le pratiche inviate mantengono la tariffa con cui sono state inviate.</p>`;
+        `<button class="btn sm" data-add="veicoli">+ Aggiungi veicolo</button><p class="small muted">Le pratiche inviate mantengono la tariffa con cui sono state inviate. Se manca la tariffa dell'anno si usa provvisoriamente quella dell'anno precedente. Per la tariffa ACI usa la stessa colonna di percorrenza della tariffa deducibile (Generale → Deducibilità km). L'alimentazione decide il limite di deducibilità: 17 CV benzina, 20 CV gasolio, nessun limite per le elettriche.</p>`;
       foot().innerHTML = saveBtn; bindSave();
     } else if (tab === 'luoghi') {
       B.innerHTML = `<p class="small muted" style="margin-top:0">Luoghi ricorrenti da usare come tappe del rimborso km: casa, sedi delle società, stabilimenti delle controparti. Con "Trova" l'indirizzo viene localizzato sulla mappa; se scrivi solo il nome di un'azienda, l'AI ne cerca l'indirizzo.</p>
@@ -2772,7 +3218,7 @@ function openSettingsUI(tab = 'generale') {
       const od = fs.kind === 'onedrive';
       B.innerHTML = `<div class="card"><h3>Archivio attuale</h3>
         ${od ? `<p>OneDrive di <b>${esc(dev.account || 'account Microsoft')}</b><br>Cartella: <code>/${esc(dev.root)}</code></p>
-          <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="aFolder">Cambia cartella</button><button class="btn sm" id="aRebuild">Ricostruisci indice dalle cartelle</button><button class="btn sm danger" id="aLogout">Esci da Microsoft</button></p>
+          <p style="display:flex;gap:8px;flex-wrap:wrap">${S.cfg.societa.some(isDelosSoc) && !dev.soci ? '<button class="btn sm" id="aSoci">Esporta impostazioni per i soci</button>' : ''}${dev.soci ? '<button class="btn sm" id="aWizard">Configurazione guidata</button>' : ''}<button class="btn sm" id="aFolder">Cambia cartella</button><button class="btn sm" id="aRebuild">Ricostruisci indice dalle cartelle</button><button class="btn sm danger" id="aLogout">Esci da Microsoft</button></p>
           <p class="small muted">Ogni pratica è una cartella in <code>pratiche/</code> con <code>pratica.json</code>, le ricevute e un <code>riepilogo.txt</code> leggibile; i PDF inviati sono in <code>invii/</code>. "Ricostruisci indice" rilegge tutte le cartelle: usalo se hai spostato o modificato file a mano.</p>`
         : `<p>Dati salvati <b>solo in questo browser</b> (modalità di prova).</p>
           <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="aDemo">Carica dati demo</button><button class="btn sm danger" id="aWipe">Cancella tutti i dati locali</button></p>`}
@@ -2795,6 +3241,8 @@ function openSettingsUI(tab = 'generale') {
       $$('[data-purge]', m.sheet).forEach(b => b.onclick = () => { if (!confirm(`Eliminare definitivamente ${b.dataset.purge} con tutti i suoi documenti?`)) return; guard(async () => { await purgePratica(b.dataset.purge); draw(); }); });
       if (od) {
         $('#aFolder', m.sheet).onclick = () => { m.close(true); pickFolder(); };
+        const xs = $('#aSoci', m.sheet); if (xs) xs.onclick = () => exportSoci();
+        const wz = $('#aWizard', m.sheet); if (wz) wz.onclick = () => { m.close(true); openWizard(); };
         $('#aRebuild', m.sheet).onclick = () => guard(async () => { busy('Rileggo le cartelle…'); await rebuildIndex(); busy(null); refreshMain(); toast(`Indice ricostruito: ${pratiche().length} pratiche`); });
         $('#aLogout', m.sheet).onclick = () => { if (!confirm('Uscire da Microsoft su questo dispositivo?')) return; tok.clear(); dev.mode = null; dev.root = ''; saveDev(); location.reload(); };
       } else {
@@ -2821,6 +3269,7 @@ function openSettingsUI(tab = 'generale') {
       else if (p === 'luoghi') arr.push({id: uid(), nome: arr.length ? '' : 'Casa', indirizzo: '', lat: null, lon: null});
       else if (p === 'deal') arr.push({id: uid(), nome: '', controparte: '', societaId: '', attivo: true});
       else if (p === 'destinatari') arr.push(defaultDest());
+      else if (p === 'fiscale.ded') arr.push({anno: (Math.max(0, ...arr.map(r => +r.anno || 0)) || yearOf() - 1) + 1, A: null, B: null, G: null});
       else arr.push({anno: yearOf(), euroKm: null, fonte: ''});
       draw();
     } else if (dl) { const ks = dl.dataset.del.split('.'), i = +ks.pop(), [o, k] = path(cfg, ks.join('.')); o[k].splice(i, 1); draw(); }
@@ -2874,6 +3323,7 @@ async function loadDemo() {
       veicoloId: x.tipo === 'trasferta' ? 'cayenne' : '', motivo: x.motivo, controparte: x.controparte || '', deal: x.deal || '', schema: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()});
     d.spese = x.spese.filter(s => s[1] > 0).map(([cat, imp, pag, desc, extra]) => Object.assign(newSpesa(d), {categoria: cat, importo: imp, pagamento: pag, descrizione: desc}, extra || {}));
     migratePratica(d);
+    if (x.soc === 'delos' && n !== 5) d.approvataDa = n % 2 ? 'Alberto Di Muro' : 'Paolo Catona';
     for (const s of d.spese) if (s.categoria === 'km') {
       s.tappe = s.tappe.slice(0, -1).map(t => { const l = cfg.luoghi.find(x => x.nome === t.nome); return l ? {luogoId: l.id, altro: false} : t; }); s.ritorno = true;
       if (x.kmStimati) s.kmFonte = 'stima'; else s.kmFonte = 'mappa';
