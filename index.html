@@ -17,11 +17,11 @@
   --font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0e2046;--surface:#15295a;--surface-2:#1c3268;--line:#2a4378;--line-2:#3a568e;
-  --text:#eef2fb;--muted:#a9b6d3;--faint:#7486ab;
-  --accent:#8fb0ff;--accent-ink:#0b1a3a;--accent-soft:#223d78;
-  --ok:#5fd39b;--ok-soft:#163a3a;--warn:#f3b25a;--warn-soft:#3b3328;--bad:#ff8f86;--bad-soft:#40283a;
-  --ai:#163e5c;--ai-line:#46b4e0;--guess:#3b3420;--guess-line:#b08a32;
+  --bg:#161c28;--surface:#1e2635;--surface-2:#273042;--line:#313b4f;--line-2:#414c63;
+  --text:#edf0f6;--muted:#a6afc1;--faint:#788398;
+  --accent:#8fb0ff;--accent-ink:#121a2c;--accent-soft:#2a3858;
+  --ok:#5fd39b;--ok-soft:#1a3533;--warn:#f3b25a;--warn-soft:#3a3226;--bad:#ff8f86;--bad-soft:#3e2731;
+  --ai:#1b3a54;--ai-line:#46b4e0;--guess:#3b3420;--guess-line:#b08a32;
   --gT:#7aa7f0;--gS:#b393ea;--gR:#ee9a62;
   --shadow:0 1px 2px rgba(3,8,25,.35),0 10px 30px rgba(3,8,25,.45);
 }}
@@ -311,7 +311,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.7.1';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -444,11 +444,13 @@ function defaultConfig() {
 }
 /* deducibilità dei rimborsi km per la società (art. 95 c.3 TUIR): tetto = costo ACI di un'auto da 17 CV benzina / 20 CV gasolio */
 function defaultFiscale() {
-  return {ires: 24, rif: 'B', nomeA: 'Auto media da 17 CV (valore indicativo)', nomeB: 'Porsche Macan 2.0 265CV · GU colonna 15.000 km', nomeG: '',
+  return {ires: 24, lordo: true, rif: 'B', nomeA: 'Auto media da 17 CV (valore indicativo)', nomeB: 'Porsche Macan 2.0 265CV · GU colonna 15.000 km', nomeG: '',
     ded: [{anno: 2026, A: 0.5226, B: 1.0265, G: null}]};
 }
 const CONSIGLIERI_DELOS = ['Saverio Ramirez', 'Alberto Di Muro', 'Paolo Catona'];
 const ALIM = {benzina: 'Benzina', ibrida_benzina: 'Ibrida benzina / plug-in', gasolio: 'Gasolio', ibrida_gasolio: 'Ibrida gasolio', elettrica: 'Elettrica'};
+/* aliquota applicata: con "lordo" l'IRES si paga anche sulle somme accantonate per pagarla (24/76 = 31,58%) */
+const iresEff = F => { const a = +F.ires || 0; return F.lordo === false ? a : r2(a / (100 - a) * 100); };
 const RIF_LABEL = {A: 'A · auto media da 17 CV', B: 'B · modello simile entro 17 CV', C: 'C · riferimento pari alla tua tariffa (IRES zero)'};
 function normCfg(c) {
   const d = defaultConfig(), x = Object.assign(d, c || {});
@@ -809,10 +811,10 @@ function kmIres(s, p) {
   const k = kmSpesa(s, p, S.simulazione), out = {ires: 0, nonDed: 0, D: null, aliq: null, provv: false, missing: false, nolimit: false, anno: k.anno, annoD: null};
   if (!isDelos(p.societaId) || k.tariffa == null || !(k.km > 0)) return out;
   const F = S.cfg.fiscale, v = vehById(s.veicoloId), alim = v?.alim || 'benzina';
-  if (s.dedCongelata != null && !S.simulazione) { out.D = s.dedCongelata; out.aliq = s.iresCongelata ?? F.ires; }
+  if (s.dedCongelata != null && !S.simulazione) { out.D = s.dedCongelata; out.aliq = s.iresCongelata ?? iresEff(F); }
   else if (alim === 'elettrica') { out.nolimit = true; return out; }
   else {
-    out.aliq = +F.ires || 0;
+    out.aliq = iresEff(F);
     if (/gasolio/.test(alim)) { const r = yearValue(F.ded, k.anno, 'G'); if (!r) { out.missing = true; return out; } out.D = r.v; out.provv = r.provv; out.annoD = r.anno; }
     else if (F.rif === 'C') out.D = k.tariffa;
     else { const r = yearValue(F.ded, k.anno, F.rif); if (!r) { out.missing = true; return out; } out.D = r.v; out.provv = r.provv; out.annoD = r.anno; }
@@ -1355,7 +1357,8 @@ function renderFilters() {
     <select data-flt="soc"><option value="">Tutte le società</option>${S.cfg.societa.map(s => `<option value="${esc(s.id)}" ${f.soc === s.id ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select>
     <select data-flt="stato"><option value="">Tutti gli stati</option><option value="bozza" ${f.stato === 'bozza' ? 'selected' : ''}>Bozza</option><option value="inviata" ${f.stato === 'inviata' ? 'selected' : ''}>Inviata</option></select>
     <input type="search" data-flt="q" placeholder="Cerca luogo, motivo, controparte…" value="${esc(f.q)}">
-    ${tagBar(f.tags)}`;
+    ${tagBar(f.tags)}
+    ${(() => { const n = filtered().filter(needsApproval).length; return n ? `<button class="btn sm" data-act="appr-all" title="Approva in blocco le pratiche Delos in bozza mostrate">Approva tutte (${n})</button>` : ''; })()}`;
 }
 function filtered() {
   const f = S.f, q = f.q.trim().toLowerCase();
@@ -1400,6 +1403,7 @@ function refreshMain() { if (!$('#kpis')) return; renderKPIs(); renderFilters();
 document.addEventListener('input', e => {
   const t = e.target.closest('[data-flt]'); if (!t) return;
   S.f[t.dataset.flt] = t.value; ls.set(FILT_KEY, S.f); renderTable();
+  if (t.tagName === 'SELECT') renderFilters();
 });
 document.addEventListener('click', e => {
   if (modals.length && e.target.closest('.overlay')) return;
@@ -1411,6 +1415,7 @@ document.addEventListener('click', e => {
     if (act === 'export') return openExport();
     if (act === 'add-pag') return openPagamento(a.dataset.soc);
     if (act === 'fatt') return openFattura(socById(a.dataset.soc));
+    if (act === 'appr-all') return approvaTutte(filtered().filter(needsApproval).map(p => p.id));
     if (act === 'reload') return guard(async () => { busy('Aggiorno…'); await loadAll(); busy(null); refreshMain(); toast('Dati aggiornati'); });
   }
   const tg = e.target.closest('#filters [data-tag]');
@@ -2482,6 +2487,32 @@ document.addEventListener('paste', e => {
   if (!modals.length && $('#kpis')) { e.preventDefault(); return openNew(files); }
 });
 
+/* approva in blocco le pratiche Delos in bozza ancora senza approvatore */
+function approvaTutte(ids, after) {
+  const list = ids.map(id => S.idx.pratiche[id]).filter(p => p && needsApproval(p));
+  if (!list.length) return toast('Nessuna pratica da approvare.');
+  const names = [...new Set(list.flatMap(p => approvatori(p.societaId)))];
+  const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">${list.length} ${list.length === 1 ? 'pratica' : 'pratiche'}</div><h2>Approva tutte</h2></div><button class="icon-btn" data-act="close">${ICON.x}</button></div>
+    <div class="sheet-body"><p>Indica il consigliere che ha approvato queste pratiche:</p>
+      <div class="imp-opts">${names.map((n, i) => `<label class="imp-opt ${i ? '' : 'on'}"><input type="radio" name="apAll" value="${esc(n)}" ${i ? '' : 'checked'}><b>${esc(n)}</b><span>approvatore</span></label>`).join('')}</div>
+      <table class="mini" style="margin-top:12px"><tbody>${list.map(p => `<tr><td>${esc(p.id)}</td><td>${fmtD(p.data)}</td><td>${esc(p.luogo)}</td><td class="num">${fmtE(totals(p).tot)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="sheet-foot"><span class="spacer"></span><button class="btn" data-act="close">Annulla</button><button class="btn primary" id="apGo">Approva ${list.length}</button></div>`);
+  $$('input[name="apAll"]', m.sheet).forEach(r => r.onchange = () => $$('.imp-opt', m.sheet).forEach(o => o.classList.toggle('on', o.contains(r) && r.checked)));
+  $('#apGo', m.sheet).onclick = () => guard(async () => {
+    const who = $('input[name="apAll"]:checked', m.sheet)?.value; if (!who) return;
+    busy('Approvo…');
+    for (const p0 of list) {
+      const r = await fs.readJSON(`pratiche/${p0.folder}/pratica.json`);
+      const d = migratePratica(r ? Object.assign(r.data, {folder: p0.folder}) : clone(p0));
+      if (d.stato === 'inviata' || (d.approvataDa || '').trim()) continue;
+      d.approvataDa = who; d.updatedAt = new Date().toISOString();
+      await fs.writeJSON(`pratiche/${d.folder}/pratica.json`, d, r?.etag);
+      await updateIndex(idx => { idx.pratiche[d.id] = d; });
+    }
+    busy(null); m.close(true); refreshMain(); toast(`${list.length} ${list.length === 1 ? 'pratica approvata' : 'pratiche approvate'} da ${who}`); after?.();
+  }, 'Approvazione non riuscita');
+}
+
 /* sposta le voci collettive (Struttura) in una nuova pratica collegata, con le loro ricevute */
 async function dividiPratica(id) {
   const p0 = S.idx.pratiche[id]; if (!p0) throw new Error('Pratica non trovata.');
@@ -2654,6 +2685,7 @@ function openExport() {
           </tbody></table>` : `<div class="empty">Nessuna bozza ${st.tags.length ? 'con questi filtri' : 'di questa società'} nel periodo.</div>`}
         ${miste().length ? `<div class="card" style="margin-top:12px"><h3>Pratiche miste · ${miste().length}</h3><p class="small muted" style="margin-top:0">Hanno voci individuali e collettive, quindi non rientrano nel filtro. Dividile per inviare solo la parte che ti serve.</p>
           <table class="mini"><tbody>${miste().map(p => `<tr><td>${esc(p.id)}</td><td>${fmtD(p.data)}</td><td>${esc(p.luogo)}</td><td class="num">${fmtE(totals(p).tot)}</td><td style="text-align:right"><button class="btn sm" data-split="${esc(p.id)}">Dividi</button></td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${list.some(needsApproval) ? `<div style="margin-top:12px"><button class="btn sm" id="xAppr">Approva tutte (${list.filter(needsApproval).length})</button> <span class="small muted">per le pratiche ancora senza approvatore</span></div>` : ''}
         ${blocked.length ? `<div class="banner info" style="margin-top:12px;color:var(--bad)"><b>Bloccano l'invio</b> (approvazione, importi, km, tariffa, data o società mancanti): ${blocked.map(p => esc(p.id) + (needsApproval(p) ? ' (da approvare)' : '')).join(', ')}. Correggile o togli la spunta.</div>` : ''}
         ${forced.length ? `<div class="banner info" style="margin-top:12px;color:var(--warn)">Con dati da completare, inviabili comunque: ${forced.map(p => esc(p.id)).join(', ')}.</div>` : ''}
         <p class="small muted" style="margin-top:12px">L'invio genera la nota spese in PDF (elenco pratiche, riepilogo per natura, dettaglio e ricevute), la salva in <code>invii/</code> e porta le pratiche a <b>inviata</b>: tariffe km congelate e pratiche non più modificabili, salvo annullare l'invio.</p>`;
@@ -2661,6 +2693,7 @@ function openExport() {
         <button class="btn" id="xPrev" ${chosen.length ? '' : 'disabled'}>Anteprima PDF</button>
         <button class="btn primary" id="xSend" ${chosen.length && !blocked.length ? '' : 'disabled'}>Invia e salva la nota spese</button>`;
       $('#xSoc', m.sheet).onchange = e => { st.soc = e.target.value; st.sel = null; st.tags = []; draw(); };
+      const xa = $('#xAppr', m.sheet); if (xa) xa.onclick = () => approvaTutte(list.filter(needsApproval).map(p => p.id), () => { st.sel = null; draw(); });
       $$('[data-xtag]', m.sheet).forEach(b => b.onclick = () => { const k = b.dataset.xtag; st.tags = st.tags.includes(k) ? st.tags.filter(x => x !== k) : st.tags.concat(k); st.sel = null; draw(); });
       $$('[data-split]', m.sheet).forEach(b => b.onclick = () => { if (!confirm(`Dividere ${b.dataset.split}? Le voci collettive passano in una nuova pratica collegata.`)) return; guard(async () => { await dividiPratica(b.dataset.split); st.sel = null; draw(); }, 'Divisione non riuscita'); });
       $('#xDal', m.sheet).onchange = e => { st.dal = e.target.value; st.sel = null; draw(); };
@@ -3044,6 +3077,20 @@ function openSettingsUI(tab = 'generale') {
     cfg.fiscale.ires = parseNum(cfg.fiscale.ires) ?? 24;
     busy('Salvo…'); await saveConfig(cfg); cfg = clone(S.cfg); busy(null); refreshMain(); draw(); toast('Impostazioni salvate');
   }); };
+  const fiscCard = () => `<div class="card" style="margin-top:6px"><h3>Deducibilità rimborsi km (Delos)</h3>
+        <p class="small muted" style="margin-top:0">Delos deduce il rimborso km solo fino al costo ACI di un'auto da 17 CV fiscali benzina (20 gasolio). Sulla quota oltre il limite versa l'IRES, che resta a carico della quota del socio: non riduce il rimborso. Usa la stessa colonna di percorrenza della tariffa della tua auto.</p>
+        <div class="fgrid">
+          <label class="fld s6"><span>Riferimento in uso (benzina)</span><select data-c="fiscale.rif">${Object.entries(RIF_LABEL).map(([k, l]) => `<option value="${k}" ${cfg.fiscale.rif === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          ${cfg.fiscale.rif === 'C' ? `<div class="fld s6"><span>Descrizione riferimento C</span><div class="ro-val">Pari alla tariffa ACI della tua auto: nessuna quota non deducibile</div></div>`
+            : `<label class="fld s6"><span>Descrizione riferimento ${cfg.fiscale.rif}</span><input data-c="fiscale.nome${cfg.fiscale.rif}" value="${esc(cfg.fiscale['nome' + cfg.fiscale.rif] || '')}"></label>`}
+          <label class="fld s3 half"><span>Aliquota IRES %</span><input type="number" step="0.5" data-c="fiscale.ires" value="${esc(cfg.fiscale.ires)}"></label>
+          <label class="fld s9" style="flex-direction:row;align-items:center;gap:8px;padding-top:20px;font-size:13px"><input type="checkbox" data-c="fiscale.lordo" style="width:16px;height:16px;flex:none" ${cfg.fiscale.lordo !== false ? 'checked' : ''}> Calcola anche l'IRES sulle somme accantonate per pagarla: aliquota effettiva <b id="sIresEff">${fmtE(iresEff(cfg.fiscale))}%</b></label>
+        </div>
+        <table class="mini" style="margin-top:10px"><thead><tr><th style="width:80px">Anno</th><th>A benzina €/km</th><th>B benzina €/km</th><th>Gasolio 20 CV €/km</th><th style="width:40px"></th></tr></thead><tbody>
+        ${cfg.fiscale.ded.map((r, k) => `<tr><td><input inputmode="numeric" data-c="fiscale.ded.${k}.anno" value="${esc(r.anno)}"></td>${['A', 'B', 'G'].map(c => `<td><input inputmode="decimal" data-c="fiscale.ded.${k}.${c}" value="${esc(r[c] == null ? '' : String(r[c]).replace('.', ','))}" placeholder="${c === 'G' ? 'se servirà' : ''}"></td>`).join('')}<td><button class="icon-btn" data-del="fiscale.ded.${k}">${ICON.trash}</button></td></tr>`).join('')}
+        </tbody></table><button class="btn sm" style="margin-top:8px" data-add="fiscale.ded">+ Anno</button>
+        <p class="small muted">Con <b>C</b> la tariffa deducibile è pari a quella della tua auto: nessuna quota non deducibile (scenario di confronto). Se manca l'anno si usa provvisoriamente quello precedente. Le pratiche inviate congelano tariffa deducibile e aliquota.</p>
+        <div class="small" id="sIresSim"></div></div>`;
   const draw = () => {
     $$('.tabs button', m.sheet).forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     const B = body();
@@ -3053,20 +3100,7 @@ function openSettingsUI(tab = 'generale') {
         <label class="fld s3 half"><span>Tetto vitto+alloggio Italia €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoItalia" value="${cfg.parametri.tettoItalia}"></label>
         <label class="fld s3 half"><span>Tetto estero €/giorno</span><input type="number" step="0.01" data-c="parametri.tettoEstero" value="${cfg.parametri.tettoEstero}"></label>
         </div>
-        <div class="card" style="margin-top:16px"><h3>Deducibilità rimborsi km (Delos)</h3>
-        <p class="small muted" style="margin-top:0">Delos deduce il rimborso km solo fino al costo ACI di un'auto da 17 CV fiscali benzina (20 gasolio). Sulla quota oltre il limite versa l'IRES, che resta a carico della quota del socio: non riduce il rimborso. Usa la stessa colonna di percorrenza della tariffa della tua auto.</p>
-        <div class="fgrid">
-          <label class="fld s6"><span>Riferimento in uso (benzina)</span><select data-c="fiscale.rif">${Object.entries(RIF_LABEL).map(([k, l]) => `<option value="${k}" ${cfg.fiscale.rif === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <label class="fld s3 half"><span>Aliquota IRES %</span><input type="number" step="0.5" data-c="fiscale.ires" value="${esc(cfg.fiscale.ires)}"></label><span class="fld s3"></span>
-          <label class="fld s6"><span>Descrizione riferimento A</span><input data-c="fiscale.nomeA" value="${esc(cfg.fiscale.nomeA)}"></label>
-          <label class="fld s6"><span>Descrizione riferimento B</span><input data-c="fiscale.nomeB" value="${esc(cfg.fiscale.nomeB)}"></label>
-        </div>
-        <table class="mini" style="margin-top:10px"><thead><tr><th style="width:80px">Anno</th><th>A benzina €/km</th><th>B benzina €/km</th><th>Gasolio 20 CV €/km</th><th style="width:40px"></th></tr></thead><tbody>
-        ${cfg.fiscale.ded.map((r, k) => `<tr><td><input inputmode="numeric" data-c="fiscale.ded.${k}.anno" value="${esc(r.anno)}"></td>${['A', 'B', 'G'].map(c => `<td><input inputmode="decimal" data-c="fiscale.ded.${k}.${c}" value="${esc(r[c] == null ? '' : String(r[c]).replace('.', ','))}" placeholder="${c === 'G' ? 'se servirà' : ''}"></td>`).join('')}<td><button class="icon-btn" data-del="fiscale.ded.${k}">${ICON.trash}</button></td></tr>`).join('')}
-        </tbody></table><button class="btn sm" style="margin-top:8px" data-add="fiscale.ded">+ Anno</button>
-        <p class="small muted">Con <b>C</b> la tariffa deducibile è pari a quella della tua auto: nessuna quota non deducibile (scenario di confronto). Se manca l'anno si usa provvisoriamente quello precedente. Le pratiche inviate congelano tariffa deducibile e aliquota.</p>
-        <div class="small" id="sIresSim"></div></div>
-        <div class="card"><h3>AI — su questo dispositivo</h3>
+        <div class="card" style="margin-top:16px"><h3>AI — su questo dispositivo</h3>
         <div class="fgrid"><label class="fld s8"><span>Chiave API Anthropic</span><input id="sKey" type="password" value="${esc(dev.apiKey)}" placeholder="sk-ant-…" autocomplete="off"></label>
         <label class="fld s4"><span>Modello</span><input id="sModel" value="${esc(dev.model || DEFAULT_MODEL)}"></label></div>
         <label class="check"><input type="checkbox" id="sKeyRem" ${S.cfg.apiKey ? 'checked' : ''}> Ricorda la chiave nel mio OneDrive (così gli altri dispositivi la trovano da soli)</label>
@@ -3077,14 +3111,6 @@ function openSettingsUI(tab = 'generale') {
         <p class="small muted">Serve a trovare gli indirizzi e calcolare i km stradali. È salvata nella configurazione su OneDrive, quindi vale per tutti i tuoi dispositivi. Dopo averla incollata premi <b>Salva</b>.</p>
         <button class="btn sm" id="sOrsTest">Prova (Milano → Roma)</button> <span class="small" id="sOrsRes"></span></div>`;
       foot().innerHTML = saveBtn; bindSave();
-      const sim = () => { // confronto A/B/C sulle pratiche Delos esistenti
-        const el = $('#sIresSim', m.sheet); if (!el) return; const old = S.cfg.fiscale, res = {};
-        S.simulazione = true;
-        try { for (const r of ['A', 'B', 'C']) { S.cfg.fiscale = Object.assign(clone(cfg.fiscale), {rif: r, ded: cfg.fiscale.ded.map(x => ({anno: +x.anno, A: parseNum(x.A), B: parseNum(x.B), G: parseNum(x.G)}))}); res[r] = r2(pratiche().filter(p => isDelos(p.societaId)).reduce((a, p) => a + totals(p).ires, 0)); } }
-        finally { S.cfg.fiscale = old; S.simulazione = false; pratiche().forEach(p => totals(p)); }
-        el.innerHTML = `Confronto sulle pratiche Delos presenti (con le tariffe attuali), IRES totale:` + ' ' + ['A', 'B', 'C'].map(r => `<span style="margin-right:12px">${r}: <b>${fmtE(res[r])} €</b>${r === cfg.fiscale.rif ? ' (in uso)' : ''}</span>`).join('');
-      };
-      sim(); m.sheet.addEventListener('change', e => { if ((e.target.dataset.c || '').startsWith('fiscale.') && tab === 'generale') sim(); });
       $('#sOrsTest', m.sheet).onclick = async () => {
         const r = $('#sOrsRes', m.sheet), old = S.cfg.orsKey; S.cfg.orsKey = (cfg.orsKey || '').trim();
         r.innerHTML = '<span class="spin" style="width:12px;height:12px;vertical-align:-2px"></span>';
@@ -3169,8 +3195,16 @@ function openSettingsUI(tab = 'generale') {
           <table class="mini" style="margin-top:10px"><thead><tr><th style="width:90px">Anno</th><th style="width:140px">€/km ACI</th><th>Fonte</th><th style="width:40px"></th></tr></thead><tbody>
           ${v.tariffe.map((t, k) => { const miss = t.euroKm === '' || t.euroKm == null; return `<tr><td><input inputmode="numeric" data-c="veicoli.${i}.tariffe.${k}.anno" value="${esc(t.anno)}"></td><td><input inputmode="decimal" data-c="veicoli.${i}.tariffe.${k}.euroKm" value="${esc(t.euroKm == null ? '' : String(t.euroKm).replace('.', ','))}" placeholder="es. 1,2916" ${miss ? 'style="border-color:var(--bad)"' : ''}></td><td><input data-c="veicoli.${i}.tariffe.${k}.fonte" value="${esc(t.fonte)}"></td><td><button class="icon-btn" data-del="veicoli.${i}.tariffe.${k}">${ICON.trash}</button></td></tr>`; }).join('')}
           </tbody></table>${v.tariffe.some(t => t.euroKm === '' || t.euroKm == null) ? '<p class="small" style="color:var(--bad);margin:6px 0 0">Inserisci la tariffa €/km: senza, il rimborso km di quell\'anno non viene calcolato.</p>' : ''}<button class="btn sm" style="margin-top:8px" data-add="veicoli.${i}.tariffe">+ Tariffa anno</button></div>`).join('') +
-        `<button class="btn sm" data-add="veicoli">+ Aggiungi veicolo</button><p class="small muted">Le pratiche inviate mantengono la tariffa con cui sono state inviate. Se manca la tariffa dell'anno si usa provvisoriamente quella dell'anno precedente. Per la tariffa ACI usa la stessa colonna di percorrenza della tariffa deducibile (Generale → Deducibilità km). L'alimentazione decide il limite di deducibilità: 17 CV benzina, 20 CV gasolio, nessun limite per le elettriche.</p>`;
+        `<button class="btn sm" data-add="veicoli">+ Aggiungi veicolo</button>${fiscCard()}<p class="small muted">Le pratiche inviate mantengono la tariffa con cui sono state inviate. Se manca la tariffa dell'anno si usa provvisoriamente quella dell'anno precedente. Per la tariffa ACI usa la stessa colonna di percorrenza della tariffa deducibile (Generale → Deducibilità km). L'alimentazione decide il limite di deducibilità: 17 CV benzina, 20 CV gasolio, nessun limite per le elettriche.</p>`;
       foot().innerHTML = saveBtn; bindSave();
+      const sim = () => { // confronto A/B/C sulle pratiche Delos esistenti
+        const el = $('#sIresSim', m.sheet); if (!el) return; const old = S.cfg.fiscale, res = {};
+        S.simulazione = true;
+        try { for (const r of ['A', 'B', 'C']) { S.cfg.fiscale = Object.assign(clone(cfg.fiscale), {rif: r, ded: cfg.fiscale.ded.map(x => ({anno: +x.anno, A: parseNum(x.A), B: parseNum(x.B), G: parseNum(x.G)}))}); res[r] = r2(pratiche().filter(p => isDelos(p.societaId)).reduce((a, p) => a + totals(p).ires, 0)); } }
+        finally { S.cfg.fiscale = old; S.simulazione = false; pratiche().forEach(p => totals(p)); }
+        el.innerHTML = `Confronto sulle pratiche Delos presenti (con le tariffe attuali), IRES totale:` + ' ' + ['A', 'B', 'C'].map(r => `<span style="margin-right:12px">${r}: <b>${fmtE(res[r])} €</b>${r === cfg.fiscale.rif ? ' (in uso)' : ''}</span>`).join('');
+      };
+      sim(); if (!m.simBound) { m.simBound = true; m.sheet.addEventListener('change', e => { const c = e.target.dataset.c || ''; if (!c.startsWith('fiscale.') || tab !== 'veicoli') return; if (c === 'fiscale.rif') return draw(); const ef = $('#sIresEff', m.sheet); if (ef) ef.textContent = fmtE(iresEff(cfg.fiscale)) + '%'; sim(); }); }
     } else if (tab === 'luoghi') {
       B.innerHTML = `<p class="small muted" style="margin-top:0">Luoghi ricorrenti da usare come tappe del rimborso km: casa, sedi delle società, stabilimenti delle controparti. Con "Trova" l'indirizzo viene localizzato sulla mappa; se scrivi solo il nome di un'azienda, l'AI ne cerca l'indirizzo.</p>
         <table class="mini"><thead><tr><th style="width:24%">Nome</th><th>Indirizzo</th><th style="width:150px">Mappa</th><th style="width:40px"></th></tr></thead><tbody>
