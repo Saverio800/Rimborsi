@@ -324,7 +324,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -731,6 +731,17 @@ async function readPointer() {
 async function writePointer(obj) {
   const r = await gfetch(`${GRAPH}/me/drive/special/approot:/${POINTER_FILE}:/content`, {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(obj)});
   if (!r.ok) throw await gerr(r);
+}
+
+/* Sposta l'archivio (ancora vuoto) creato al primo avvio in un'altra cartella scelta dall'utente */
+async function switchRoot(path) {
+  const old = dev.root, vuoto = !Object.keys(S.idx?.pratiche || {}).length;
+  dev.root = path; saveDev(); await writePointer({root: path, aggiornato: new Date().toISOString()}).catch(() => {});
+  fs = new GraphFS(path); S.cfgCreated = false; await loadAll();
+  if (old && old !== path && old === SOCI_ROOT && vuoto && !path.startsWith(old + '/')) {
+    await gfetch(`${GRAPH}/me/drive/root:/${encPath(old)}`, {method: 'DELETE'}).catch(() => {});
+  }
+  return !!S.cfg.setupDone;
 }
 
 /* ---------------- caricamento e salvataggio dati ---------------- */
@@ -1154,6 +1165,7 @@ function openWizard() {
   };
   if (dev.invito?.config) { try { applyImport(dev.invito.config, dev.invito.esportatoDa, dev.invito.data); w.viaInvito = true; } catch (e) { console.warn(e); } }
   const haveDelos = () => w.cfg.societa.some(isDelosSoc);
+  const canMove = () => fs?.kind === 'onedrive' && !Object.keys(S.idx?.pratiche || {}).length;
   const steps = ['Benvenuto', 'Impostazioni Delos', 'Chi sei', 'Chiave AI', 'Chiave km', 'La tua auto', 'Casa', 'Fine'];
   const m = openModal('', {cls: 'wide', onClose: () => confirm('Interrompere la configurazione? La riprendi alla prossima apertura.')});
   const res = (id, ok, txt) => { const r = $('#' + id, m.sheet); r.textContent = txt; r.style.color = ok ? 'var(--ok)' : 'var(--bad)'; };
@@ -1165,7 +1177,7 @@ function openWizard() {
       case 0: return `<p>Ciao! Questa app registra le tue trasferte e spese per Delos, calcola i rimborsi km con le tabelle ACI, legge le ricevute con l'AI e prepara la nota spese in PDF da consegnare a fine mese.</p>
         <div class="banner info" style="margin:10px 0"><b>Due cartelle diverse, da non confondere</b>
           <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">
-            <li><b>Il tuo archivio personale</b>: <code>OneDrive › ${esc(dev.root || SOCI_ROOT)}</code>. È il database su cui lavora l'app: ci legge, salva e gestisce pratiche, ricevute, impostazioni e copie delle note spese. Lo gestisce l'app da sola e <b>non va toccato</b>: non spostare, rinominare o cancellare i file al suo interno.</li>
+            <li><b>Il tuo archivio personale</b>: <code>OneDrive › ${esc((dev.root || SOCI_ROOT).split('/').join(' › '))}</code>${canMove() ? ` <button class="btn sm" id="wzRoot" style="margin-left:4px">Scegli un'altra cartella…</button>` : ''}. È il database su cui lavora l'app: ci legge, salva e gestisce pratiche, ricevute, impostazioni e copie delle note spese. Lo gestisce l'app da sola e <b>non va toccato</b>: non spostare, rinominare o cancellare i file al suo interno.</li>
             <li><b>L'archivio Delos delle note spese per il commercialista</b>: <code>${esc((w.cfg.societa.find(isDelosSoc)?.percorsoNote) || PERCORSO_NOTE_DELOS)}</code>. Quando invii la nota spese a fine mese, la salvi tu lì a mano: l'app ti indica il percorso al momento del salvataggio.</li>
           </ul></div>
         <p>Ti servono 5 minuti e:</p><ul class="small" style="line-height:1.7">${w.viaInvito || haveDelos() ? '' : '<li>il file <b>impostazioni Delos</b> che ti ha mandato Saverio (.json);</li>'}<li>una carta di credito per attivare la chiave AI (costa pochi euro al mese);</li><li>modello della tua auto e indirizzo di casa.</li></ul>`;
@@ -1243,6 +1255,14 @@ function openWizard() {
       <div class="sheet-foot">${w.i ? '<button class="btn" id="wzBack">Indietro</button>' : ''}<span class="spacer"></span>${[3, 4, 5, 6].includes(w.i) ? '<button class="btn" id="wzSkip">Salta</button>' : ''}<button class="btn primary" id="wzNext">${w.i === steps.length - 1 ? 'Inizia' : 'Avanti'}</button></div>`;
     const go = d => { collect(); if (d > 0 && !valid()) return; if (w.i === steps.length - 1 && d > 0) return finish(); w.i += d; draw(); };
     $('#wzNext', m.sheet).onclick = () => go(1);
+    const rt = $('#wzRoot', m.sheet); if (rt) rt.onclick = () => pickFolder(false, path => guard(async () => {
+      if (!path || path === dev.root) return;
+      const delos = ((w.cfg.societa.find(isDelosSoc)?.percorsoNote) || PERCORSO_NOTE_DELOS).replace(/^OneDrive\s*›\s*/, '').split('›').map(x => x.trim()).filter(Boolean);
+      if (delos.length && path.split('/')[0].toLowerCase() === delos[0].toLowerCase() && !confirm(`"${path}" è dentro la cartella condivisa "${delos[0]}": gli altri vedrebbero il tuo archivio personale. Usarla comunque?`)) return;
+      busy('Collego la cartella…'); const esistente = await switchRoot(path); busy(null);
+      if (esistente) { m.close(true); renderApp(); return toast('In questa cartella c\'è già un archivio configurato: l\'ho collegato.'); }
+      refreshMain(); draw(); toast('Archivio personale: OneDrive › ' + path.split('/').join(' › '));
+    }));
     const bk = $('#wzBack', m.sheet); if (bk) bk.onclick = () => go(-1);
     const sk = $('#wzSkip', m.sheet); if (sk) sk.onclick = () => { collect(); w.i++; draw(); };
     const f = $('#wzFile', m.sheet); if (f) f.onchange = async () => {
@@ -1321,8 +1341,8 @@ function browseFolder(title, start = '') {
 }
 
 /* ---------------- scelta cartella OneDrive ---------------- */
-function pickFolder(first = false) {
-  let path = dev.root || '';
+function pickFolder(first = false, onPick = null) {
+  let path = onPick ? '' : (dev.root || '');
   const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">OneDrive</div><h2>Scegli la cartella dell'archivio</h2></div>${first ? '' : '<button class="icon-btn" data-act="close">' + ICON.x + '</button>'}</div>
     <div class="sheet-body"><p class="small muted">Dentro questa cartella l'app crea <code>pratiche/</code>, <code>invii/</code> e i file di configurazione. Scegli una cartella dedicata, per esempio <i>Delos/Rimborsi trasferte</i>.</p>
     <div class="crumbs" id="fCrumbs"></div><div class="folderlist" id="fList"><div class="empty"><span class="spin"></span></div></div>
@@ -1346,6 +1366,7 @@ function pickFolder(first = false) {
     await odCreateFolder(path, n); path = (path ? path + '/' : '') + n; $('#fNew', m.sheet).value = ''; draw();
   });
   $('#fUse', m.sheet).onclick = () => guard(async () => {
+    if (onPick) { m.close(true); return onPick(path); }
     busy('Preparo l\'archivio…');
     dev.root = path; saveDev(); await writePointer({root: path, aggiornato: new Date().toISOString()}).catch(() => {});
     fs = new GraphFS(path); await loadAll(); busy(null); m.close(true); renderApp(); toast('Archivio collegato: /' + path);
