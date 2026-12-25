@@ -153,7 +153,12 @@ table.grid{width:100%;border-collapse:collapse;min-width:1060px}
 .itag.i-S{color:#7a4fd0;border-color:#7a4fd055;background:#7a4fd012}.itag.i-D{color:#0f8a7a;border-color:#0f8a7a55;background:#0f8a7a12}
 .itag.az{color:#b4560e;border-color:#b4560e55;background:#b4560e12}
 .save-path{display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:var(--radius);background:var(--accent-soft);border:1px solid var(--accent);font-size:15px;line-height:1.4}.save-path b{color:var(--text)}
-.guida details{border-bottom:1px solid var(--line)}.guida details:last-child{border-bottom:0}
+.guida details{border-bottom:1px solid var(--line)}
+.gchat{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.gchat h3{margin:0 0 6px;font-size:14px}
+.gmsgs{display:flex;flex-direction:column;gap:8px;max-height:42vh;overflow:auto;margin:8px 0}.gmsgs:empty{display:none}
+.gm{padding:8px 11px;border-radius:10px;line-height:1.5;font-size:13.5px;max-width:92%}.gm.u{align-self:flex-end;background:var(--accent);color:#fff}
+.gm.a{align-self:flex-start;background:var(--surface-2,rgba(127,127,127,.12));border:1px solid var(--line)}.gm.a ul{margin:4px 0;padding-left:18px}.gm.err{color:var(--bad)}
+.gform{display:flex;gap:8px}.gform input{flex:1;border:1px solid var(--line-2);border-radius:8px;padding:8px 10px;background:var(--surface);color:inherit}.guida details:last-child{border-bottom:0}
 .guida summary{cursor:pointer;padding:11px 2px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
 .guida summary::-webkit-details-marker{display:none}.guida summary::after{content:'›';margin-left:auto;color:var(--faint);transition:transform .15s}
 .guida details[open] summary::after{transform:rotate(90deg)}
@@ -324,7 +329,7 @@ table.mini{width:100%;border-collapse:collapse;font-size:13px}
    Rimborsi trasferte — app personale single-file
    Archivio: OneDrive personale (Microsoft Graph) oppure locale (IndexedDB)
    ========================================================= */
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.5';
 const ORS = 'https://api.heigit.org';
 const JSZIP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';   // api.openrouteservice.org è stato dismesso a novembre 2026
 const DEFAULT_MODEL = 'claude-sonnet-5-5';
@@ -1144,11 +1149,75 @@ function openGuida() {
     ['Tipologie di spese', `<ul><li><b>Trasferta</b>: treni, aerei, taxi e mezzi; pedaggi e parcheggi; vitto e alloggio.</li><li><b>Costi della società</b>: conferenze, corsi, abbonamenti e software, altre spese anticipate per Delos.</li><li><b>Rappresentanza</b>: pasti e omaggi con ospiti (indica chi e perché).</li><li><b>Rimborso km auto propria</b>: nella pratica <i>+ Km auto propria</i>, indichi le tappe e i km si calcolano sulla mappa (o li scrivi a mano). Il rimborso usa la tariffa ACI della tua auto (Impostazioni → Veicoli). Se l'auto supera i 17 CV fiscali (20 diesel), Delos non deduce la parte eccedente e paga l'IRES su quella quota: l'app la mostra; non riduce il rimborso ma pesa sulla tua quota. Tariffa, cilindrata e cilindri li compila l'AI da Impostazioni → Veicoli (<i>Compila con AI</i>); ogni anno <i>Aggiorna tariffa</i>.</li></ul>`],
     ['Individuale e Struttura', `Ogni spesa è <b>Individuale</b> (predefinita): attinge alla tua quota di compenso spettante; oppure <b>Struttura</b>: va nei costi generali di struttura di Delos, divisi tra i soci. Per te è un credito verso la società con priorità di rimborso maggiore, che viene rimborsato prima dei compensi.<br><i>Imputazione per tutte le voci</i> cambia tutte le spese di una pratica in un colpo; <i>Dividi pratica</i> sposta le spese di Struttura in una pratica a parte, così le invii separatamente.`],
     ['Approvazione', `Ogni pratica va approvata da un altro consigliere: campo <i>Approvata da</i> nella pratica, oppure <i>Approva tutte</i> sopra la tabella. Senza approvatore la pratica non si può inviare.`],
-    ['Fine mese: Esporta e invia', `<i>Esporta e invia</i> → scegli il periodo (filtra per Individuale o Struttura se ti serve) → <i>Invia e salva la nota spese</i>. ${auto ? `La nota spese viene copiata automaticamente nella cartella condivisa <b>/${esc(auto)}</b>.` : `Si apre "Salva con nome": salva il PDF in <b>OneDrive › Search Club › 5. Veicoli e struttura › Delos srl › Rimborsi spese</b>.`} Le pratiche inviate non si modificano più, salvo <i>Annulla invio</i> nello Storico.`]
+    ['Fine mese: Esporta e invia', `<i>Esporta e invia</i> → scegli il periodo (filtra per Individuale o Struttura se ti serve) → <i>Invia e salva la nota spese</i>. ${auto ? `La nota spese viene copiata automaticamente nella cartella condivisa <b>/${esc(auto)}</b>.` : `Si apre "Salva con nome": salva il PDF in <b>OneDrive › Search Club › 5. Veicoli e struttura › Delos srl › Rimborsi spese</b>.`} Le pratiche inviate non si modificano più, salvo <i>Annulla invio</i> nello Storico.`],
+    ['Correggere una nota già inviata', `<i>Storico invii → Annulla invio</i>: le pratiche della nota tornano in bozza. ${auto ? 'Il PDF viene eliminato automaticamente dalla cartella Delos.' : 'Elimina il PDF dalla cartella Delos.'} Correggi e invia di nuovo.`]
   ];
   const m = openModal(`<div class="sheet-head"><div><div class="eyebrow">Rimborsi Delos · v${APP_VERSION}</div><h2>Guida rapida</h2></div><span style="display:flex;gap:8px;align-items:center"><button class="btn sm" id="gWiz">Procedura guidata</button><button class="icon-btn" data-act="close">${ICON.x}</button></span></div>
-    <div class="sheet-body guida">${sec.map(([t, d], i) => `<details><summary><span class="gn">${i + 1}</span>${t}</summary><div class="gd">${d}</div></details>`).join('')}</div>`);
+    <div class="sheet-body guida">${sec.map(([t, d], i) => `<details><summary><span class="gn">${i + 1}</span>${t}</summary><div class="gd">${d}</div></details>`).join('')}
+      ${dev.apiKey ? `<div class="gchat"><h3>${ICON.spark} Chiedi all'app</h3><p class="small muted" style="margin:0">Domande su come funziona l'app o sulle tue pratiche. L'AI risponde e basta: non modifica nulla.</p>
+        <div class="gmsgs" id="gMsgs"></div><form class="gform" id="gForm"><input id="gQ" placeholder="es. Perché non riesco a inviare una pratica?" autocomplete="off"><button class="btn primary" id="gSend">Chiedi</button></form></div>`
+        : `<p class="small muted" style="margin-top:14px">Con una chiave AI (Impostazioni → Generale) qui puoi anche fare domande all'app.</p>`}</div>`);
   $('#gWiz', m.sheet).onclick = () => { if (fs?.kind !== 'onedrive' && fs?.kind !== 'local') return toast('Collega prima l\'archivio.', true); m.close(true); openWizard(); };
+  const form = $('#gForm', m.sheet); if (!form) return;
+  const manuale = sec.map(([t, d], i) => `${i + 1}. ${t}: ${d.replace(/<li>/g, '\n- ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ')}`).join('\n');
+  const hist = [], box = $('#gMsgs', m.sheet), q = $('#gQ', m.sheet), btn = $('#gSend', m.sheet);
+  const add = (cls, html) => { const d = document.createElement('div'); d.className = 'gm ' + cls; d.innerHTML = html; box.appendChild(d); box.scrollTop = box.scrollHeight; return d; };
+  form.onsubmit = async e => {
+    e.preventDefault(); const t = q.value.trim(); if (!t || btn.disabled) return;
+    q.value = ''; add('u', esc(t)); hist.push({role: 'user', content: t});
+    const wait = add('a', '<span class="spin" style="width:12px;height:12px"></span>'); btn.disabled = true;
+    try {
+      const sys = GUIDA_AI_SISTEMA + '\n\n## Guida rapida mostrata all\'utente\n' + manuale + '\n\n## Dati attuali dell\'utente (aggiornati a ora)\n' + chatContesto();
+      const r = await claudeChat(hist, sys, 1200); hist.push({role: 'assistant', content: r}); wait.innerHTML = mdLite(r);
+    } catch (err) { hist.pop(); wait.classList.add('err'); wait.textContent = errMsg(err); }
+    btn.disabled = false; q.focus(); box.scrollTop = box.scrollHeight;
+  };
+}
+
+/* ---------- mini assistente della guida ---------- */
+const GUIDA_AI_SISTEMA = `Sei l'assistente integrato nell'app "Rimborsi Delos", usata dai consiglieri di Delos S.r.l. (Saverio Ramirez, Alberto Di Muro, Paolo Catona) per registrare trasferte e spese anticipate per la società e generare la nota spese mensile in PDF per il commercialista. Rispondi in italiano, in modo breve e pratico (poche frasi o un elenco corto), citando i nomi esatti di pulsanti e schede. Rispondi solo su questa app e sui dati dell'utente qui sotto; se la domanda esce da questo contesto dillo in una frase. Non puoi modificare dati né eseguire azioni: spiega all'utente come farle. Se un dato non c'è, dillo invece di inventarlo. Non dare consulenza fiscale vincolante: per dubbi fiscali rimanda al commercialista.
+
+## Come funziona l'app
+- Archivio personale: cartella OneDrive dell'utente usata come database dall'app (pratiche, ricevute, impostazioni, copie dei PDF). Non va toccata a mano. Ognuno ha il proprio archivio con il proprio account Microsoft.
+- Archivio Delos: cartella condivisa per il commercialista (percorso in Impostazioni → Società). Lì si salva il PDF della nota spese: in automatico se è configurata la "cartella condivisa", altrimenti a mano con "Salva con nome" (nome file già proposto: "AAAA-MM-GG - Nome - Nota spese <periodo> - Ixxx.pdf").
+- Pratica: raccoglie le spese di un'unica occasione (trasferta anche di più giorni, oppure spesa singola). Si crea con "Nuova pratica"; le ricevute si caricano con foto, file, "Caricamento multiplo → Scatta in serie" o Ctrl+V/"Incolla", e l'AI ne legge i dati (da controllare).
+- Categorie: km (rimborso chilometrico), pedaggi e parcheggi, trasporti, vitto, alloggio, rappresentanza e altro. Colonne della tabella: Km, Pedaggi e parcheggi, Trasporti, Vitto, Alloggio, Rappr. e altro.
+- Imputazione (solo Delos): Individuale (predefinita, attinge alla quota di compenso del socio) oppure Struttura (costi generali di Delos, divisi tra i soci; credito verso la società con priorità di rimborso). Il pagamento "carta aziendale" vale solo per Struttura e non si rimborsa: compare come "di cui pagati con carta aziendale". "Dividi" sposta le voci di Struttura in una pratica collegata "(collettive)". Etichette e filtri sopra la tabella: Individuale, Struttura, Mista, Trasferta, Costo società, Rappresentanza, Carta aziendale, Da approvare.
+- Rimborso km: km × tariffa ACI dell'anno (colonna 15.000 km delle tabelle in Gazzetta Ufficiale) dell'auto in Impostazioni → Veicoli. "Compila con AI" trova tariffa, alimentazione, cilindrata e cilindri dal modello; "Aggiorna tariffa <anno>" cerca quella del nuovo anno. Se manca la tariffa dell'anno si usa la precedente come provvisoria (avviso forzabile). I km stradali si calcolano con la chiave OpenRouteService o si scrivono a mano.
+- IRES sui km non deducibili (art. 95 c.3 TUIR): si applica solo se l'auto supera 17 CV fiscali (benzina/ibride benzina) o 20 CV (gasolio); CV fiscali calcolati da cilindrata e cilindri. In tal caso la quota oltre il costo di un'auto di riferimento non è deducibile: IRES = km × (tariffa − riferimento) × aliquota effettiva (24% lordizzato = 31,58%). L'IRES la versa Delos ed è a carico della quota individuale del socio. Riferimento scelto in Impostazioni → Veicoli → Deducibilità km.
+- Approvazione: ogni pratica Delos è "compilata da" chi la inserisce e va "approvata da" un altro consigliere (campo "Approvata da" nella pratica, oppure "Approva tutte"). Senza approvatore la pratica non si può inviare e non si può forzare.
+- Controlli: "Blocca l'invio" (da risolvere), "Da completare" (si può forzare con "Invia comunque"), "Avviso" (informativo).
+- Fine mese: "Esporta e invia" → scheda "Nuovo invio" → periodo e filtri → "Invia e salva la nota spese". Le pratiche diventano "inviata" e sono bloccate; tariffe e IRES restano congelate. La scheda "Storico invii" elenca gli invii (PDF, Salva, Annulla invio); "CSV per il commercialista" esporta i dati.
+- Annullare un invio: Storico invii → "Annulla invio". Tutte le pratiche di quella nota tornano in bozza; il PDF resta nell'archivio personale e va eliminato dalla cartella Delos (in automatico se la copia è automatica, altrimenti lo elimina a mano chi ha annullato). Poi si corregge e si reinvia con un nuovo numero.
+- Impostazioni: Generale (nome, chiave AI), Società (dati Delos, consiglieri, percorso note), Veicoli, Luoghi (casa e indirizzi frequenti), Deal, Archivio (cartella, "Ricostruisci indice", esci). "Procedura guidata" nella Guida rifà la configurazione iniziale.
+- Telefono: stesso link e stesso account Microsoft; la chiave AI si ritrova se salvata nel proprio OneDrive.`;
+function chatContesto() {
+  const c = S.cfg || {}, anno = yearOf(), out = [];
+  out.push(`Oggi: ${today()}. Utente: ${c.richiedente || '(non indicato)'}. Archivio: ${fs?.kind === 'onedrive' ? 'OneDrive › ' + (dev.root || '') : 'locale (prova)'}. Chiave km (OpenRouteService): ${c.orsKey ? 'sì' : 'no'}.`);
+  for (const so of c.societa || []) out.push(`Società: ${so.nome}${isDelosSoc(so) ? ` (consiglieri: ${(so.consiglieri || []).join(', ')}; cartella note: ${so.cartellaCondivisa ? 'automatica /' + so.cartellaCondivisa : (so.percorsoNote || PERCORSO_NOTE_DELOS) + ' (salvataggio manuale)'})` : ''}`);
+  for (const v of c.veicoli || []) { const t = yearValue(v.tariffe, anno, 'euroKm'); out.push(`Auto: ${v.nome || '?'} ${v.targa || ''} · ${ALIM[v.alim] || v.alim || '?'} · ${v.cilindrata || '?'} cm³, ${v.cilindri || '?'} cilindri · CV fiscali ${cvFiscali(v) ?? '?'} (limite ${limiteCv(v)}) · tariffa ${anno}: ${t ? fmtT(t.v) + ' €/km' + (t.provv ? ' (provvisoria, dal ' + t.anno + ')' : '') : 'mancante'}`); }
+  const ps = pratiche().sort((a, b) => (b.data || '').localeCompare(a.data || '')).slice(0, 250);
+  out.push(`\nPratiche (${pratiche().length}, più recenti prima). Formato: id | date | tipo | società | luogo/descrizione | stato | totale € | da rimborsare € | Individuale/Struttura € | carta aziendale € | IRES € | km | compilata/approvata | controlli`);
+  for (const p of ps) {
+    let t = {}; try { t = totals(p); } catch {}
+    let ck = []; try { ck = checks(p).map(x => (x.lvl === 'err' ? 'BLOCCA: ' : x.lvl === 'force' ? 'DA COMPLETARE: ' : 'avviso: ') + x.m); } catch {}
+    out.push([p.id, p.data + (p.dataFine && p.dataFine !== p.data ? '→' + p.dataFine : ''), p.tipo, socById(p.societaId)?.nome || '', [p.luogo, p.motivo].filter(Boolean).join(' – '), p.stato + (p.invioId ? ' ' + p.invioId : ''), fmtE(t.tot ?? 0), fmtE(t.rimb ?? 0), `I ${fmtE(t.imp?.I ?? 0)} / S ${fmtE(t.imp?.S ?? 0)}`, fmtE(t.az ?? 0), fmtE(t.ires ?? 0), t.kmTot || 0, `${p.compilataDa || '-'} / ${p.approvataDa || '-'}`, ck.join('; ') || 'ok'].join(' | '));
+  }
+  const inv = Object.values(S.idx?.invii || {}).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 40);
+  if (inv.length) { out.push('\nInvii:'); for (const i of inv) out.push(`${i.id} | ${i.data} | ${socById(i.societaId)?.nome || ''} | ${fmtE(i.totale || 0)} € | pratiche ${(i.pratiche || []).join(', ')}${i.annullato ? ' | ANNULLATO il ' + (i.annullatoIl || '') : ''}`); }
+  return out.join('\n');
+}
+const mdLite = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\n)[-•] (.+)/g, '$1<li>$2</li>').replace(/(<li>[\s\S]*?<\/li>)(?!\n?<li>)/g, '<ul>$1</ul>').replace(/<\/li>\n<li>/g, '</li><li>').replace(/\n/g, '<br>').replace(/(<br>)+<ul>/g, '<ul>').replace(/<\/ul>(<br>)+/g, '</ul>');
+async function claudeChat(messages, system, maxTokens = 1200) {
+  if (!dev.apiKey) throw new Error('Chiave AI non impostata.');
+  let r;
+  try {
+    r = await fetch('https://api.anthropic.com/v1/messages', {method: 'POST', headers: {'content-type': 'application/json', 'x-api-key': dev.apiKey,
+      'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true'}, body: JSON.stringify({model: dev.model || DEFAULT_MODEL, max_tokens: maxTokens, system, messages})});
+  } catch { throw new Error('AI non raggiungibile: controlla la connessione.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('AI: ' + (j.error?.message || ('HTTP ' + r.status)));
+  return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim() || '(nessuna risposta)';
 }
 
 /* =========================================================
@@ -2828,7 +2897,7 @@ function openExport() {
         ${inv.map(i => `<tr><td><b>${esc(i.id)}</b>${i.annullato ? ' <span class="pill st-bozza">annullato</span>' : ''}</td><td>${fmtD(i.data)}</td><td>${esc(socById(i.societaId)?.nome || '')}</td><td class="small">${esc(i.pratiche.join(', '))}</td><td class="num">${fmtE(i.totale)}</td>
           <td style="text-align:right;white-space:nowrap">${i.copia ? (i.copia.ok ? `<span class="small muted" title="/${esc(i.copia.dir)}/${esc(i.copia.nome)}">✓ copia condivisa </span>` : `<span class="small" style="color:var(--bad)" title="${esc(i.copia.errore || '')}">copia non riuscita </span><button class="btn sm" data-copy="${esc(i.id)}">Riprova</button> `) : ''}<button class="btn sm" data-pdf="${esc(i.id)}">PDF</button> ${!i.annullato && !i.copia?.ok ? `<button class="btn sm" data-resave="${esc(i.id)}" title="Salva di nuovo la nota spese nella cartella condivisa">Salva</button> ` : ''}${!i.annullato ? `<button class="btn sm danger" data-undo="${esc(i.id)}">Annulla invio</button>` : ''}</td></tr>`).join('')}</tbody></table>`
         : `<div class="empty">Nessun invio ancora.</div>`;
-      foot().innerHTML = `<span class="small muted">Annullare un invio riporta le pratiche in bozza; il PDF resta nell'archivio come traccia e la copia condivisa viene rinominata "ANNULLATO - …".</span><span class="spacer"></span><button class="btn" data-act="close">Chiudi</button>`;
+      foot().innerHTML = `<span class="small muted">Annullare un invio riporta le pratiche in bozza; il PDF resta nell'archivio personale come traccia e la nota va eliminata dalla cartella Delos.</span><span class="spacer"></span><button class="btn" data-act="close">Chiudi</button>`;
       $$('[data-pdf]', m.sheet).forEach(b => b.onclick = () => guard(async () => { const i = S.idx.invii[b.dataset.pdf]; busy('Scarico…'); const blob = await fs.getBlob('invii/' + i.pdf); busy(null); download(blob, i.pdf); }));
       $$('[data-resave]', m.sheet).forEach(b => b.onclick = () => guard(async () => { const i = S.idx.invii[b.dataset.resave]; const blob = await fs.getBlob('invii/' + i.pdf); const so = socById(i.societaId); await saveNotaDialog(blob, i.copiaNome || i.pdf, so?.percorsoNote || ''); }));
       $$('[data-copy]', m.sheet).forEach(b => b.onclick = () => guard(async () => {
@@ -2837,7 +2906,8 @@ function openExport() {
         toast(cp?.ok ? 'Copia salvata in /' + cp.dir : 'Copia non riuscita: ' + (cp?.errore || ''), !cp?.ok); draw();
       }));
       $$('[data-undo]', m.sheet).forEach(b => b.onclick = () => {
-        if (!confirm(`Annullare l'invio ${b.dataset.undo}? Le pratiche tornano in bozza.`)) return;
+        const i = S.idx.invii[b.dataset.undo], auto = i.copia?.ok && fs.kind === 'onedrive';
+        if (!confirm(`Annullare l'invio ${i.id}? Le pratiche tornano in bozza.\n\n` + (auto ? `La nota viene eliminata dalla cartella Delos.` : `Ricordati di eliminare la nota dalla cartella Delos:\n${i.copiaNome || i.pdf}`))) return;
         guard(async () => { await annullaInvio(b.dataset.undo); draw(); });
       });
     } else {
@@ -2964,8 +3034,8 @@ async function annullaInvio(id) {
   }
   Object.assign(inv, {annullato: true, annullatoIl: today()});
   if (inv.copia?.ok && fs.kind === 'onedrive') {
-    try { const nn = 'ANNULLATO - ' + inv.copia.nome; await new GraphFS(inv.copia.dir).rename(inv.copia.nome, nn); inv.copia = Object.assign({}, inv.copia, {nome: nn, annullata: true}); }
-    catch (e) { toast('Copia nella cartella condivisa non rinominata: ' + errMsg(e), true); }
+    try { await new GraphFS(inv.copia.dir).remove(inv.copia.nome); inv.copia = Object.assign({}, inv.copia, {eliminata: true}); }
+    catch (e) { toast('Nota non eliminata dalla cartella Delos: eliminala a mano (' + errMsg(e) + ')', true); }
   }
   await fs.writeJSON(`invii/${id}.json`, inv);
   await updateIndex(idx => { idx.invii[id] = inv; });
